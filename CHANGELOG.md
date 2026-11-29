@@ -2,9 +2,9 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
-## Unreleased
+## 0.3.0 (2026-11-29)
 
-Found by clicking through a real plugin's settings, lists and drawers in a browser.
+Found by clicking through a real plugin's settings, lists and drawers in a browser. A minor release: new options (`Drawer`'s `unsaved`, `Form`'s `summary_text`, field errors from a drawer's `save`, two strings and four tokens) and fixes; nothing a 0.2 plugin uses was removed.
 
 - **Settings (bug fix):** saving with a mistake in a group that isn't open (or one the search hides, or in a closed Advanced fold) did nothing at all, because the browser can't point at a field it can't show. The group now opens and the browser says what's wrong.
 - **Settings:** the save notice also names values that were changed to fit (a number set to its limit), with a link to each, so a change in another group isn't missed: "Settings saved. 1 was changed to fit; see the note by it."

@@ -189,7 +189,7 @@ GitHub runs the first four on every push. The WordPress tests need a site, so th
 
 ## Versions
 
-The kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API, and [`CHANGELOG.md`](CHANGELOG.md) says what changed. Require a minor range, such as `^0.2`.
+The kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API, and [`CHANGELOG.md`](CHANGELOG.md) says what changed. Require a minor range, such as `^0.3`.
 
 ## Security
 
