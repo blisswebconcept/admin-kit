@@ -2,6 +2,13 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
+## 0.3.1 (2026-11-29)
+
+A patch release: two fixes, no new options.
+
+- **Scroll bars (bug fix):** the thumb is the colour scheme's accent (`--bwc-color-scrollbar`, `--bwc-color-scrollbar-hover`), not a grey.
+- **LogScreen (bug fix):** at the end of the run list the page scrolls on, instead of the wheel stopping there. The list's bar has a lane of its own, so it doesn't run over a run or its highlight.
+
 ## 0.3.0 (2026-11-29)
 
 Found by clicking through a real plugin's settings, lists and drawers in a browser. A minor release: new options (`Drawer`'s `unsaved`, `Form`'s `summary_text`, field errors from a drawer's `save`, two strings and four tokens) and fixes; nothing a 0.2 plugin uses was removed.

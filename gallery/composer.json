@@ -10,7 +10,7 @@
             "options": {
                 "symlink": false,
                 "versions": {
-                    "bliss-web-concept/admin-kit": "0.3.0"
+                    "bliss-web-concept/admin-kit": "0.3.1"
                 }
             }
         }

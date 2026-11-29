@@ -2,8 +2,9 @@
  * Scrolling.
  *
  * Every box in the kit that scrolls (a wide table, the drawer, the log's runs,
- * a picker's results) gets a thin bar: a quiet thumb in the scheme's text
- * colour on no track. Browsers without these properties keep their own.
+ * a picker's results) gets a thin bar: a thumb in the colour scheme's accent
+ * on no track. Browsers without these properties keep their own. None of
+ * them holds on to the wheel: at the end of a box the page scrolls on.
  */
 .bwc-scope,
 .bwc-scope * {

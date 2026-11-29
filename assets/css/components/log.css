@@ -23,7 +23,10 @@
 	/* No taller than the window below the admin bar and the header: a long page of runs scrolls on its own. */
 	max-block-size: calc(100vh - var(--bwc-sticky-offset, 56px) - var(--bwc-space-5));
 	overflow-y: auto;
-	overscroll-behavior: contain;
+
+	/* The bar gets a lane of its own, so it never runs over a run or its highlight. */
+	scrollbar-gutter: stable;
+	padding-inline-end: var(--bwc-space-2);
 
 	& .bwc-pagination {
 		margin-block-start: var(--bwc-space-3);
@@ -88,5 +91,6 @@
 		position: static;
 		max-block-size: none;
 		overflow-y: visible;
+		padding-inline-end: 0;
 	}
 }
