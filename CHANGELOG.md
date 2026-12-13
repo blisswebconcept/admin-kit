@@ -2,7 +2,7 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-13)
 
 Found while checking what VELO Core needs from the kit. A minor release: new options for profile sections; nothing a 0.3 plugin uses changed.
 
