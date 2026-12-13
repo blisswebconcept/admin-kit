@@ -15,10 +15,17 @@ defined( 'ABSPATH' ) || exit;
 /**
  * User meta. UserMeta::fields() adds a titled section to
  * profile screens and saves it. "who": self (people edit their own), admins
- * (users who can edit_users, on any profile) or both. Not in the REST API
- * unless asked: user data is personal.
+ * (users who can edit_users, on any profile) or both. "show" limits it to some
+ * profiles (only admins' own). A field's words can depend on whose profile it
+ * is ("Notify me" on your own, "Notify them" on someone else's). Not in the
+ * REST API unless asked: user data is personal.
  */
 final class UserMeta extends MetaStorage {
+
+	/**
+	 * Field keys whose words may be a closure given the profile.
+	 */
+	private const WORDS = array( 'label', 'description', 'checkbox_label', 'placeholder' );
 
 	/**
 	 * User meta.
@@ -37,14 +44,21 @@ final class UserMeta extends MetaStorage {
 	/**
 	 * Adds a section to profile screens.
 	 *
+	 * Each field's label, description, checkbox_label and placeholder may be a
+	 * closure, given the profile's user ID and whether it's the viewer's own:
+	 * fn( int $user_id, bool $own ): string (user 0 when it describes the meta
+	 * key to the REST API). After a save the kit fires "{hook}_bwc_user_{id}_saved"
+	 * with the user ID and the section's values after and before.
+	 *
 	 * @param Kit                  $kit    The kit.
-	 * @param array<string, mixed> $config id, title, fields, who (self|admins|both), capability, prefix, show_in_rest.
+	 * @param array<string, mixed> $config id, title, fields, who (self|admins|both), capability, show (callable( int $user_id ): bool, whether this profile gets the section), prefix, show_in_rest.
 	 */
 	public static function fields( Kit $kit, array $config ): void {
 		$set           = array_merge(
 			array(
 				'who'          => 'admins',
 				'capability'   => '',
+				'show'         => null,
 				'prefix'       => $kit->hook(),
 				'show_in_rest' => false,
 			),
@@ -52,6 +66,11 @@ final class UserMeta extends MetaStorage {
 		);
 		$set['id']     = sanitize_key( (string) $set['id'] );
 		$set['fields'] = Form::without_secrets( (array) $set['fields'], 'a profile form' );
+
+		if ( null !== $set['show'] && ! is_callable( $set['show'] ) ) {
+			_doing_it_wrong( __METHOD__, esc_html( "Admin Kit: the profile section \"{$set['id']}\" has a \"show\" that isn't callable, so it's shown to no one." ), '0.4.0' );
+			$set['show'] = '__return_false';
+		}
 
 		add_action( 'show_user_profile', static fn( $user ) => self::render( $kit, $set, (int) $user->ID ) );
 		add_action( 'edit_user_profile', static fn( $user ) => self::render( $kit, $set, (int) $user->ID ) );
@@ -63,7 +82,8 @@ final class UserMeta extends MetaStorage {
 		self::on_init(
 			static function () use ( $kit, $set ): void {
 				// The same test as the form: who may change it (self, admins, both) and the set's capability.
-				self::register_keys( $kit, 'user', '', (array) $set['fields'], (string) $set['prefix'], (bool) $set['show_in_rest'], static fn( $allowed, $key, $user_id ): bool => self::allowed( $set, (int) $user_id ) );
+				// The meta keys' REST descriptions take the words for someone else's profile (user 0).
+				self::register_keys( $kit, 'user', '', self::for_user( (array) $set['fields'], 0 ), (string) $set['prefix'], (bool) $set['show_in_rest'], static fn( $allowed, $key, $user_id ): bool => self::allowed( $set, (int) $user_id ) );
 
 				$kit->fields()->allow_search(
 					(array) $set['fields'],
@@ -91,7 +111,38 @@ final class UserMeta extends MetaStorage {
 
 		return $who
 			&& current_user_can( 'edit_user', $user_id )
-			&& ( '' === $set['capability'] || current_user_can( (string) $set['capability'] ) );
+			&& ( '' === $set['capability'] || current_user_can( (string) $set['capability'] ) )
+			&& ( empty( $set['show'] ) || (bool) call_user_func( $set['show'], $user_id ) );
+	}
+
+	/**
+	 * The fields with their words for one profile: each closure among a
+	 * field's words (and its sub-fields') is called with the user ID and
+	 * whether it's the viewer's own profile.
+	 *
+	 * @param list<mixed> $fields  Field descriptions.
+	 * @param int         $user_id Profile user.
+	 * @return list<mixed>
+	 */
+	public static function for_user( array $fields, int $user_id ): array {
+		$own = $user_id > 0 && get_current_user_id() === $user_id;
+
+		foreach ( $fields as $index => $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+			foreach ( self::WORDS as $key ) {
+				if ( isset( $field[ $key ] ) && $field[ $key ] instanceof \Closure ) {
+					$field[ $key ] = (string) ( $field[ $key ] )( $user_id, $own );
+				}
+			}
+			if ( isset( $field['fields'] ) && is_array( $field['fields'] ) ) {
+				$field['fields'] = self::for_user( $field['fields'], $user_id );
+			}
+			$fields[ $index ] = $field;
+		}
+
+		return $fields;
 	}
 
 	/**
@@ -107,13 +158,14 @@ final class UserMeta extends MetaStorage {
 		}
 
 		$messages = Kit::instance()->notices()->take_fields( 'user:' . $set['id'] . ':' . $user_id );
+		$fields   = self::for_user( (array) $set['fields'], $user_id );
 
 		echo '<h2>' . esc_html( (string) $set['title'] ) . '</h2>';
 		wp_nonce_field( $kit->name( 'user_' . $set['id'] ), $kit->name( 'nonce_' . $set['id'] ) );
 		$rows = Form::markup(
 			array(
-				'fields'  => $set['fields'],
-				'storage' => new self( $kit, $user_id, (array) $set['fields'], (string) $set['prefix'] ),
+				'fields'  => $fields,
+				'storage' => new self( $kit, $user_id, $fields, (string) $set['prefix'] ),
 				'set'     => $set['id'],
 				'errors'  => $messages['errors'],
 				'notes'   => $messages['notes'],
@@ -142,6 +194,17 @@ final class UserMeta extends MetaStorage {
 			return;
 		}
 
-		( new self( $kit, $user_id, (array) $set['fields'], (string) $set['prefix'] ) )->save_posted( (string) $set['id'], 'user:' . $set['id'] . ':' . $user_id );
+		$fields = self::for_user( (array) $set['fields'], $user_id );
+		$saved  = ( new self( $kit, $user_id, $fields, (string) $set['prefix'] ) )->save_posted( (string) $set['id'], 'user:' . $set['id'] . ':' . $user_id );
+
+		/**
+		 * After a profile section is saved, for what has to follow a change
+		 * (subscribing someone who turned a notice on).
+		 *
+		 * @param int                  $user_id Profile user.
+		 * @param array<string, mixed> $after   The section's values now.
+		 * @param array<string, mixed> $before  Its values before the save.
+		 */
+		do_action( $kit->name( 'user_' . $set['id'] . '_saved' ), $user_id, $saved['after'], $saved['before'] );
 	}
 }

@@ -1125,3 +1125,113 @@ bwc_test(
 		}
 	}
 );
+
+bwc_test(
+	'profile sections: shown to some profiles, words for whose profile it is, a hook after saving',
+	static function (): void {
+		$kit = bwc_test_kit();
+		wp_set_current_user( 1 );
+		$other = wp_insert_user(
+			array(
+				'user_login' => 'bwc_test_profile_' . wp_rand(),
+				'user_pass'  => wp_generate_password(),
+				'role'       => 'subscriber',
+			)
+		);
+		bwc_same( true, is_int( $other ), 'a second user to edit' );
+		try {
+
+			$base = array(
+				'who'        => 'both',
+				'capability' => '',
+			);
+			bwc_same( true, UserMeta::allowed( $base + array( 'show' => null ), $other ), 'no "show": every profile' );
+			bwc_same( false, UserMeta::allowed( $base + array( 'show' => static fn( int $id ): bool => user_can( $id, 'manage_options' ) ), $other ), '"show" leaves out a subscriber\'s profile' );
+			bwc_same( true, UserMeta::allowed( $base + array( 'show' => static fn( int $id ): bool => user_can( $id, 'manage_options' ) ), 1 ), '"show" keeps an admin\'s profile' );
+
+			$fields = array(
+				array(
+					'id'             => 'watch',
+					'type'           => 'checkbox',
+					'label'          => 'Date',
+					'checkbox_label' => static fn( int $id, bool $own ): string => $own ? 'Notify me' : 'Notify them',
+					'description'    => static fn( int $id ): string => 'user ' . $id,
+					'default'        => true,
+				),
+				array(
+					'id'     => 'pair',
+					'type'   => 'pair',
+					'label'  => 'Names',
+					'fields' => array(
+						array(
+							'id'    => 'one',
+							'type'  => 'text',
+							'label' => static fn( int $id, bool $own ): string => $own ? 'Yours' : 'Theirs',
+						),
+						array(
+							'id'    => 'two',
+							'type'  => 'text',
+							'label' => 'Plural',
+						),
+					),
+				),
+			);
+			$mine   = UserMeta::for_user( $fields, 1 );
+			bwc_same( array( 'Date', 'Notify me', 'user 1', 'Yours' ), array( $mine[0]['label'], $mine[0]['checkbox_label'], $mine[0]['description'], $mine[1]['fields'][0]['label'] ), 'your own profile: "me", and sub-fields too; a label that names a PHP function stays a label' );
+			$theirs = UserMeta::for_user( $fields, $other );
+			bwc_same( array( 'Notify them', 'Theirs' ), array( $theirs[0]['checkbox_label'], $theirs[1]['fields'][0]['label'] ), 'someone else\'s profile: "them"' );
+			bwc_same( 'Notify them', UserMeta::for_user( $fields, 0 )[0]['checkbox_label'], 'user 0 (the meta key\'s description) is never "your own", even logged out' );
+
+			$kit->user_fields(
+				array(
+					'id'     => 'prof',
+					'title'  => 'Profile test',
+					'who'    => 'both',
+					'show'   => static fn( int $id ): bool => user_can( $id, 'manage_options' ),
+					'prefix' => 'bwc_test',
+					'fields' => $fields,
+				)
+			);
+
+			ob_start();
+			do_action( 'show_user_profile', get_userdata( 1 ) );
+			$html = (string) ob_get_clean();
+			bwc_same( true, str_contains( $html, 'Profile test' ) && str_contains( $html, 'Notify me' ) && ! str_contains( $html, 'Notify them' ), 'your own profile shows "Notify me"' );
+
+			ob_start();
+			do_action( 'edit_user_profile', get_userdata( $other ) );
+			bwc_same( false, str_contains( (string) ob_get_clean(), 'Profile test' ), 'the subscriber\'s profile gets no section' );
+
+			$seen = array();
+			$hook = static function ( int $user_id, array $after, array $before ) use ( &$seen ): void {
+				$seen = array( $user_id, $after['watch'], $before['watch'] );
+			};
+			add_action( $kit->name( 'user_prof_saved' ), $hook, 10, 3 );
+
+			$nonce = $kit->name( 'nonce_prof' );
+			$_POST = array(
+				$nonce => wp_create_nonce( $kit->name( 'user_prof' ) ),
+				( new UserMeta( $kit, 1, $fields, 'bwc_test' ) )->name_base() => array(
+					'_shown' => array( 'prof' => array( 'watch' => '1' ) ),
+				),
+			);
+			do_action( 'personal_options_update', 1 );
+			bwc_same( array( 1, false, true ), $seen, 'the saved hook gets the user, then the values after and before' );
+			bwc_same( '', get_user_meta( 1, 'bwc_test_watch', true ), 'unticked is stored as off' );
+
+			$seen = array();
+			do_action( 'edit_user_profile_update', $other );
+			bwc_same( array(), $seen, 'a profile "show" leaves out isn\'t saved' );
+
+		} finally {
+			$_POST = array();
+			remove_all_actions( $kit->name( 'user_prof_saved' ) );
+			foreach ( array( 'watch', 'pair' ) as $id ) {
+				delete_user_meta( 1, 'bwc_test_' . $id );
+				unregister_meta_key( 'user', 'bwc_test_' . $id );
+			}
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			wp_delete_user( $other );
+		}
+	}
+);

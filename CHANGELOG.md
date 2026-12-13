@@ -2,6 +2,14 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
+## 0.4.0 (unreleased)
+
+Found while checking what VELO Core needs from the kit. A minor release: new options for profile sections; nothing a 0.3 plugin uses changed.
+
+- **Profile sections:** `show` limits a section to some profiles. It's given the ID of the user being edited (`static fn( int $user_id ): bool => user_can( $user_id, 'manage_options' )`), and a profile it leaves out gets no section and can't be saved, from the form or the REST API.
+- **Profile sections:** a field's `label`, `description`, `checkbox_label` and `placeholder` can be a closure given the user's ID and whether it's the viewer's own profile, for words like "Notify me" on your own profile and "Notify them" on someone else's. Sub-fields (a pair's, a repeater's) take them too.
+- **Profile sections:** after a section saves, the kit fires `{hook}_bwc_user_{id}_saved` with the user's ID and the section's values after and before, for what has to follow a change.
+
 ## 0.3.1 (2026-11-29)
 
 A patch release: two fixes, no new options.

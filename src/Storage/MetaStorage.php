@@ -132,18 +132,25 @@ abstract class MetaStorage implements Storage {
 	 * Sanitizes what was posted for this set, saves it, and keeps the messages
 	 * for the page that loads next.
 	 *
-	 * @param string $set     Set id.
+	 * @param string $set         Set id.
 	 * @param string $message_key Messages key.
+	 * @return array{before: array<string, mixed>, after: array<string, mixed>} The set's values before and after.
 	 */
-	protected function save_posted( string $set, string $message_key ): void {
+	protected function save_posted( string $set, string $message_key ): array {
 		// The caller checks the nonce first; each field's type sanitizes its own value.
 		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$posted = isset( $_POST[ $this->name_base() ] ) && is_array( $_POST[ $this->name_base() ] ) ? wp_unslash( $_POST[ $this->name_base() ] ) : array();
 		// phpcs:enable
 
-		$result = Form::sanitize( $this->fields, $set, (array) $posted, $this->values( $set, $this->fields ) );
+		$before = $this->values( $set, $this->fields );
+		$result = Form::sanitize( $this->fields, $set, (array) $posted, $before );
 		$this->write( $set, $result['values'] );
 		Kit::instance()->notices()->fields( $message_key, $result['errors'], $result['notes'] );
+
+		return array(
+			'before' => $before,
+			'after'  => $this->values( $set, $this->fields ),
+		);
 	}
 
 	/**

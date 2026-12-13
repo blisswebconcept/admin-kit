@@ -2494,7 +2494,10 @@ function register_demo_fields( Kit $kit ): void {
 					'id'             => 'weekly_digest',
 					'label'          => __( 'Weekly digest', 'bwc-gallery' ),
 					'type'           => 'switch',
-					'checkbox_label' => __( 'Email me a summary every Monday', 'bwc-gallery' ),
+					// Words for whose profile it is: "me" on your own, "them" on someone else's.
+					'checkbox_label' => static fn( int $user_id, bool $own ): string => $own
+						? __( 'Email me a summary every Monday', 'bwc-gallery' )
+						: __( 'Email them a summary every Monday', 'bwc-gallery' ),
 				),
 				array(
 					'id'          => 'cc',
