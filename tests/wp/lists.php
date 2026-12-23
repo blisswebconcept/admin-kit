@@ -780,6 +780,11 @@ bwc_test(
 		$cache->forget_all();
 		bwc_same( false, get_option( 'bwc_test_bwc_cache_index' ), 'forget_all clears the index' );
 		bwc_same( null, $cache->built( 'f' ), 'and every entry' );
+
+		$cache->remember( 't', 1, 60, static fn(): int => 1 );
+		delete_option( 'bwc_test_bwc_cache_index' );
+		$cache->forget( 't' );
+		bwc_same( null, $cache->built( 't' ), 'forgotten though the index lost it' );
 		remove_all_actions( 'admin_post_bwc_test_bwc_refresh' );
 	}
 );

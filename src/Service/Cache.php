@@ -95,7 +95,8 @@ final class Cache {
 	 */
 	public function forget( string $name ): void {
 		$index = $this->index_read();
-		foreach ( $index[ $name ] ?? array() as $key ) {
+		// The plain entry by its own name too, in case the index lost it.
+		foreach ( array_unique( array_merge( $index[ $name ] ?? array(), array( $this->key( $name, array() ) ) ) ) as $key ) {
 			delete_transient( $key );
 			unset( $this->memo[ $key ] );
 		}

@@ -46,6 +46,7 @@ final class Strings {
 			'unsaved'                   => __( 'You have unsaved changes', 'bwc-admin-kit' ),
 			'drawer_discard'            => __( 'Close without saving? What you changed here will be lost.', 'bwc-admin-kit' ),
 			'settings_saved'            => __( 'Settings saved.', 'bwc-admin-kit' ),
+			'settings_changed'          => __( 'Nothing was saved: these settings changed after you opened the page. Make your changes again.', 'bwc-admin-kit' ),
 			'find_setting'              => __( 'Find a setting', 'bwc-admin-kit' ),
 			'no_setting_match'          => __( 'No setting matches that. Try another word, or pick a group on the left.', 'bwc-admin-kit' ),
 			/* translators: 1: features turned on, 2: features in the group. */

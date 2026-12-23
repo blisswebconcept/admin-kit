@@ -15,6 +15,8 @@ Found while moving VELO Insights onto the kit. A minor release: new options for 
 - **Blocks:** a `profile` can have `pills` and a row of buttons (`actions_html`).
 - **Line chart:** `'marker' => array( 'at' => 80, 'label' => 'Unlock point (80%)' )` draws a dashed line at a percentage of the width. The label is in the summary for screen readers.
 - **Tables:** numbers stay on one line; `bwc-table__nowrap` does the same for a cell's own HTML, such as a date.
+- **SettingsScreen:** a page opened before the settings last changed saves nothing and says so. It posts every group, so it used to undo the newer changes.
+- **Cache:** `forget()` clears the entry even when the cache's index has lost it.
 - **SettingsScreen:** `danger` can name its `group`; without one the card stays in the last group.
 
 ## 0.4.1 (2026-12-23)

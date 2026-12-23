@@ -119,7 +119,8 @@ final class ListScreen extends BaseScreen {
 	}
 
 	/**
-	 * Makes the list a tab of a report. Called by the report.
+	 * Makes the list a tab of a report, with the report's capability unless it
+	 * has its own. Called by the report.
 	 *
 	 * @param ReportScreen $report The report.
 	 * @param string       $tab    Tab key.
@@ -127,6 +128,7 @@ final class ListScreen extends BaseScreen {
 	public function embed( ReportScreen $report, string $tab ): void {
 		$this->report     = $report;
 		$this->report_tab = $tab;
+		$this->capability = $this->capability ?? $report->capability();
 	}
 
 	/**

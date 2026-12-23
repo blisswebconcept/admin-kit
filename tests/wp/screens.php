@@ -554,7 +554,10 @@ bwc_test(
 				),
 			),
 		);
-		$outcome = $kit->actions()->dispatch( 'save_settings', $request );
+		// What a page opened now would send with its fields.
+		$seen    = static fn(): array => array( '_bwc_seen' => wp_hash( (string) wp_json_encode( get_option( 'bwc_test_screen', array() ) ) ) );
+		$opened  = $seen();
+		$outcome = $kit->actions()->dispatch( 'save_settings', $request + $opened );
 
 		bwc_same( admin_url( 'admin.php?page=bwc-test&group=g2' ), $outcome['redirect'], 'back to the group that was open' );
 		bwc_same(
@@ -586,19 +589,27 @@ bwc_test(
 		);
 		bwc_same( array( 'other.n' => 'Enter a number.' ), $kit->notices()->take_fields( 'settings:bwc_test_screen' )['errors'], 'the field\'s message waits for the page' );
 
+		// The same page again, though the settings have changed since it was opened.
+		$before = get_option( 'bwc_test_screen' );
+		foreach ( array( $opened, array(), array( '_bwc_seen' => 'x' ) ) as $old ) {
+			$kit->actions()->dispatch( 'save_settings', array( 'bwc_test_screen' => array( 's1' => array( 'a' => 'Old' ) ) ) + $request + $old );
+			bwc_same( $before, get_option( 'bwc_test_screen' ), 'an old page saves nothing' );
+			bwc_same( 'danger', $kit->notices()->take()[0]['tone'], 'and says so' );
+		}
+
 		$kit->actions()->dispatch(
 			'save_settings',
 			array(
 				'bwc_test_screen' => array( 's1' => array( 'a' => 'Again' ) ),
 				'_bwc_group'      => 'nope',
-			) + $request
+			) + $request + $seen()
 		);
 		$stored = get_option( 'bwc_test_screen' );
 		bwc_same( array( 'Again', false, 'ann@example.com' ), array( $stored['s1']['a'], $stored['modules']['s1'], $stored['s3']['e'] ), 'only what was posted changes' );
 		bwc_same( 'Settings saved.', $kit->notices()->take()[0]['text'], 'all good' );
 
 		// A value changed to fit is saved, and the notice names it: it may be in a group that isn't open.
-		$kit->actions()->dispatch( 'save_settings', array( 'bwc_test_screen' => array( 'other' => array( 'n' => '500' ) ) ) + $request );
+		$kit->actions()->dispatch( 'save_settings', array( 'bwc_test_screen' => array( 'other' => array( 'n' => '500' ) ) ) + $request + $seen() );
 		bwc_same( 100, get_option( 'bwc_test_screen' )['other']['n'], 'clamped and saved' );
 		$notice = $kit->notices()->take()[0];
 		bwc_same(
@@ -615,7 +626,7 @@ bwc_test(
 					'other' => array( 'n' => '500' ),
 					's3'    => array( 'e' => 'not an email' ),
 				),
-			) + $request
+			) + $request + $seen()
 		);
 		$notice = $kit->notices()->take()[0];
 		bwc_same(
@@ -629,7 +640,7 @@ bwc_test(
 		bwc_test_screen_cleanup();
 
 		$tabs = bwc_test_settings_screen( array( 'navigation' => 'tabs' ) );
-		$back = $kit->actions()->dispatch( 'save_settings', array( 'bwc_test_screen' => array() ) + $request );
+		$back = $kit->actions()->dispatch( 'save_settings', array( 'bwc_test_screen' => array() ) + $request + $seen() );
 		bwc_same( admin_url( 'admin.php?page=bwc-test&group=g1&tab=g2' ), $back['redirect'], 'tabs use ?tab=' );
 		unset( $tabs );
 		bwc_test_screen_cleanup();
