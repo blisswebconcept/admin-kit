@@ -497,9 +497,10 @@ final class SettingsScreen extends BaseScreen {
 	}
 
 	/**
-	 * The "Remove data on delete" card, last in the last group.
+	 * The "Remove data on delete" card, last in its group: the one named, or
+	 * the last.
 	 *
-	 * @param array<string, mixed> $danger path, label, description, checkbox.
+	 * @param array<string, mixed> $danger path, label, description, checkbox, group.
 	 */
 	private function add_danger( array $danger ): void {
 		$path  = $this->split( (string) ( $danger['path'] ?? 'general.delete_data' ) );
@@ -516,11 +517,12 @@ final class SettingsScreen extends BaseScreen {
 			return;
 		}
 
-		$key = '_danger';
+		$key   = '_danger';
+		$group = sanitize_key( (string) ( $danger['group'] ?? '' ) );
 
 		$this->sections[ $key ] = array(
 			'key'             => $key,
-			'group'           => (string) array_key_last( $this->groups ),
+			'group'           => isset( $this->groups[ $group ] ) ? $group : (string) array_key_last( $this->groups ),
 			'label'           => $label,
 			'description'     => (string) ( $danger['description'] ?? '' ),
 			'switch'          => null,

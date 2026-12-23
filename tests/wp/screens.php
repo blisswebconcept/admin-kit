@@ -668,6 +668,17 @@ bwc_test(
 		bwc_same( true, str_contains( $html, 'data-bwc-search="s1 the first section. group one alpha label n"' ), 'search text' );
 		bwc_same( true, strrpos( $html, 'bwc-section--danger' ) > strrpos( $html, 'section-s3' ), 'danger last' );
 		bwc_same( true, str_contains( $html, 'name="bwc_test_screen[general][delete_data]"' ), 'danger box' );
+
+		$first = bwc_test_settings_screen(
+			array(
+				'danger' => array(
+					'path'  => 'general.delete_data',
+					'label' => 'Remove data',
+					'group' => 'g1',
+				),
+			)
+		)->render();
+		bwc_same( true, strpos( $first, 'bwc-section--danger' ) < strpos( $first, 'section-s3' ), 'danger in the group it names' );
 		bwc_same( false, str_contains( $html, 'data-bwc-settings-search' ), 'no search for two groups' );
 		bwc_same( false, str_contains( $html, 'class="bwc-notice bwc-notice--danger"' ), 'no summary per section: the flash notice lists the errors' );
 		bwc_test_screen_cleanup();
