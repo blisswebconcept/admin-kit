@@ -566,6 +566,33 @@ bwc_test(
 		bwc_same( true, str_contains( bwc_test_blocks( $notes ), 'All fine.' ), 'the title and "empty" when there are none' );
 		bwc_same( '', bwc_test_blocks( array( 'title' => '' ) + $notes ), 'no title, no notes: nothing' );
 
+		// A few at a time.
+		$many  = array(
+			'perPage' => 3,
+			'param'   => 'look',
+			'items'   => array_map( static fn( int $n ): array => array( 'text' => "Note $n." ), range( 1, 7 ) ),
+		) + $notes;
+		$shown = static function ( $page ) use ( $many ): array {
+			if ( null === $page ) {
+				unset( $_GET['look'] );
+			} else {
+				$_GET['look'] = $page;
+			}
+			$html = bwc_test_blocks( $many );
+			unset( $_GET['look'] );
+			preg_match_all( '/Note (\d)\./', $html, $found );
+			return array( implode( '', $found[1] ), $html );
+		};
+		bwc_same( '123', $shown( null )[0], 'the first three' );
+		bwc_same( array( '456', '7' ), array( $shown( '2' )[0], $shown( '3' )[0] ), 'then the rest' );
+		foreach ( array( '0', '-1', 'x', '"><script>', array( '2' ) ) as $odd ) {
+			bwc_same( true, in_array( $shown( $odd )[0], array( '123' ), true ), 'an odd page is the first' );
+		}
+		bwc_same( '7', $shown( '99' )[0], 'past the end is the last' );
+		$html = $shown( null )[1];
+		bwc_same( true, str_contains( $html, 'id="bwc-look"' ) && str_contains( $html, '#bwc-look' ) && str_contains( $html, 'aria-label="Worth a &lt;i&gt;look&lt;/i&gt;"' ), 'links come back to the panel, and the pages are named after it' );
+		bwc_same( false, str_contains( bwc_test_blocks( array( 'items' => array_slice( $many['items'], 0, 3 ) ) + $many ), 'bwc-pagination' ), 'no pages when they all fit' );
+
 		$html = bwc_test_blocks(
 			array(
 				'type'         => 'profile',

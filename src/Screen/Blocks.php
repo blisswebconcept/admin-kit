@@ -14,6 +14,7 @@ use BlissWebConcept\AdminKit\Component\EmptyState;
 use BlissWebConcept\AdminKit\Component\Facts;
 use BlissWebConcept\AdminKit\Component\Html;
 use BlissWebConcept\AdminKit\Component\Notice;
+use BlissWebConcept\AdminKit\Component\Pagination;
 use BlissWebConcept\AdminKit\Component\Pill;
 use BlissWebConcept\AdminKit\Component\ProgressBar;
 use BlissWebConcept\AdminKit\Component\Table;
@@ -115,7 +116,7 @@ final class Blocks {
 				return self::cards( $block );
 
 			case 'notes':
-				return self::notes( $block, $title );
+				return self::notes( $block, $title, $url );
 
 			case 'facts':
 				$items = array();
@@ -204,17 +205,43 @@ final class Blocks {
 	}
 
 	/**
-	 * Notes: a stack of notices, in a panel when the block has a title.
+	 * Notes: a stack of notices, in a panel when the block has a title. With
+	 * `perPage`, a few at a time; the page is read from `param` in the URL, so
+	 * each paged block on a screen needs its own.
 	 *
-	 * @param array<string, mixed> $block Block: items (tone, title, text, link), description, empty (said in the panel when there are none).
-	 * @param string               $title Title.
+	 * @param array<string, mixed>                          $block Block: items (tone, title, text, link), description, empty (said in the panel when there are none), perPage, param (default "notes").
+	 * @param string                                        $title Title.
+	 * @param callable(array<string, scalar|null>): string $url   Link builder.
 	 */
-	private static function notes( array $block, string $title ): string {
-		$notes = '';
-		foreach ( (array) ( $block['items'] ?? array() ) as $note ) {
-			if ( ! is_array( $note ) || empty( $note['text'] ) ) {
-				continue;
+	private static function notes( array $block, string $title, callable $url ): string {
+		$items = array_values( array_filter( (array) ( $block['items'] ?? array() ), static fn( $note ): bool => is_array( $note ) && ! empty( $note['text'] ) ) );
+		$total = count( $items );
+		$per   = (int) ( $block['perPage'] ?? 0 );
+		$pages = '';
+		$box   = '';
+
+		if ( $per > 0 && $total > $per ) {
+			$param = sanitize_key( (string) ( $block['param'] ?? 'notes' ) );
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page to show; nothing is changed.
+			$asked = isset( $_GET[ $param ] ) && is_scalar( $_GET[ $param ] ) ? absint( $_GET[ $param ] ) : 1;
+			$page  = min( max( 1, $asked ), (int) ceil( $total / $per ) );
+			$box   = 'bwc-' . $param;
+			$items = array_slice( $items, ( $page - 1 ) * $per, $per );
+			$props = array(
+				'page'     => $page,
+				'per_page' => $per,
+				'total'    => $total,
+				'url'      => static fn( int $to ): string => $url( array( $param => $to > 1 ? $to : null ) ),
+				'anchor'   => $box,
+			);
+			if ( '' !== $title ) {
+				$props['label'] = $title;
 			}
+			$pages = Pagination::markup( $props );
+		}
+
+		$notes = '';
+		foreach ( $items as $note ) {
 			$props = array(
 				'tone'  => (string) ( $note['tone'] ?? 'info' ),
 				'title' => (string) ( $note['title'] ?? '' ),
@@ -227,12 +254,13 @@ final class Blocks {
 		}
 
 		if ( '' !== $notes ) {
-			$notes = '<div class="bwc-report__notes">' . $notes . '</div>';
+			$id    = '' === $title && '' !== $box ? ' id="' . esc_attr( $box ) . '"' : '';
+			$notes = '<div class="bwc-report__notes"' . $id . '>' . $notes . $pages . '</div>';
 		} elseif ( '' !== $title && ! empty( $block['empty'] ) ) {
 			$notes = EmptyState::markup( array( 'text' => (string) $block['empty'] ) );
 		}
 
-		return '' === $title ? $notes : self::panel( $notes, $block, $title, (string) ( $block['description'] ?? '' ) );
+		return '' === $title ? $notes : self::panel( $notes, $block, $title, (string) ( $block['description'] ?? '' ), $box );
 	}
 
 	/**
