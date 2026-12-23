@@ -48,6 +48,15 @@
 	font-size: var(--bwc-font-size-md);
 }
 
+/* The legend, then the plugin's buttons. */
+.bwc-chart__aside,
+.bwc-chart__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bwc-space-2) var(--bwc-space-4);
+}
+
 /* The plot: Y labels beside the canvas, X labels under it. */
 .bwc-chart__plot {
 	display: grid;
@@ -174,6 +183,28 @@
 	stroke: var(--bwc-color-chart-1);
 	stroke-width: 9px;
 	stroke-linecap: round;
+}
+
+/* A marked place on a strip or (dashed, with a label) on a line chart. */
+.bwc-chart__marker {
+	fill: none;
+	stroke: var(--bwc-color-text);
+	stroke-width: 2px;
+}
+
+.bwc-chart__marker--dashed {
+	stroke-width: 1px;
+	stroke-dasharray: 4 3;
+}
+
+/* The halo keeps it readable over the line. */
+.bwc-chart__marker-label {
+	paint-order: stroke;
+	fill: var(--bwc-color-text);
+	stroke: var(--bwc-color-surface);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+	font-size: var(--bwc-font-size-sm);
 }
 
 /* Hover zones: equal slots over the canvas, one per point. */
@@ -371,12 +402,6 @@
 
 .bwc-chart__covered {
 	fill: var(--bwc-color-chart-1);
-}
-
-.bwc-chart__marker {
-	fill: none;
-	stroke: var(--bwc-color-text);
-	stroke-width: 2px;
 }
 
 /* A narrow chart (a half block, a phone): each step's label and count above its bar. */

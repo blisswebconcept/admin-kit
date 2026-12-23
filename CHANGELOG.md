@@ -2,6 +2,23 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
+## 0.5.0 (2026-12-23)
+
+Found while moving VELO Insights onto the kit. A minor release: new options for reports, and fixes. A 0.4 plugin needs no changes.
+
+- **ReportScreen:** a tab can be a ListScreen (`'tabs' => array( 'members' => $kit->list_screen( … ) )`), with everything the list does on its own. Its links, forms, pages and export keep the report's page, tab and `persist` params; its buttons and Export go in the report's head. Its callbacks find the params in `$view['persist']`. A user without the list's capability doesn't see the tab.
+- **ReportScreen:** a tab can have URL parameters of its own, `'params' => array( 'coupon' => 'text', 'lesson' => 'int' )` (`key`, `text` or `int`). Its callbacks get them in `$view['params']`; its links, filter form and export carry them.
+- **ReportScreen:** a tab's filters are read only when the tab is shown, so options from a callable cost nothing on other admin pages.
+- **Blocks:** charts, tables, facts, progress, profiles, timelines and titled notes take `id` (to link to), `foot` (a line under the panel) and `actions_html` (escaped HTML, beside the title). `Chart` and `Timeline` take `actions_html` too.
+- **Blocks:** a `table` item's `_state` can be `current` or `quiet`; a `facts` item can have `value_html` (escaped HTML); a `cards` item's `meta` can be a list of lines.
+- **Blocks:** `notes` can have a `title`, `description` and `empty`, and each note a `title`.
+- **Blocks:** a `profile` can have `pills` and a row of buttons (`actions_html`).
+- **Line chart:** `'marker' => array( 'at' => 80, 'label' => 'Unlock point (80%)' )` draws a dashed line at a percentage of the width. The label is in the summary for screen readers.
+- **Tables:** numbers stay on one line; `bwc-table__nowrap` does the same for a cell's own HTML, such as a date.
+- **SettingsScreen:** a page opened before the settings last changed saves nothing and says so. It posts every group, so it used to undo the newer changes.
+- **Cache:** `forget()` clears the entry even when the cache's index has lost it.
+- **SettingsScreen:** `danger` can name its `group`; without one the card stays in the last group.
+
 ## 0.4.2 (2026-12-23)
 
 - **User picker:** without JavaScript, a list where no name matches an account keeps the saved people and says which names it didn't find. It used to empty the list.

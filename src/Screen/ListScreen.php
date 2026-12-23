@@ -35,6 +35,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * Several lists can share one screen as panel tabs (`lists`); each list's
  * keys fall back to the screen's.
+ *
+ * A list can also be a tab of a ReportScreen (`tabs => array( 'members' =>
+ * $list )`): its links and forms then stay on the report's page, its buttons
+ * go in the report's head, and its view has `tab` and `persist` too.
  */
 final class ListScreen extends BaseScreen {
 
@@ -73,6 +77,16 @@ final class ListScreen extends BaseScreen {
 	private ?array $drawer = null;
 
 	/**
+	 * The report this list is a tab of, or null for a screen of its own.
+	 */
+	private ?ReportScreen $report = null;
+
+	/**
+	 * Its tab in the report.
+	 */
+	private string $report_tab = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Kit                  $kit    The kit.
@@ -102,6 +116,33 @@ final class ListScreen extends BaseScreen {
 			);
 			$this->drawer['fields'] = Form::without_secrets( (array) $this->drawer['fields'], 'a list drawer' );
 		}
+	}
+
+	/**
+	 * Makes the list a tab of a report, with the report's capability unless it
+	 * has its own. Called by the report.
+	 *
+	 * @param ReportScreen $report The report.
+	 * @param string       $tab    Tab key.
+	 */
+	public function embed( ReportScreen $report, string $tab ): void {
+		$this->report     = $report;
+		$this->report_tab = $tab;
+		$this->capability = $this->capability ?? $report->capability();
+	}
+
+	/**
+	 * Link to this screen, or to its tab in the report with the persisted
+	 * params; null drops an argument.
+	 *
+	 * @param array<string, mixed> $args Query arguments.
+	 */
+	public function url( array $args = array() ): string {
+		if ( null === $this->report ) {
+			return parent::url( $args );
+		}
+
+		return $this->report->url( array_merge( $this->report->persisted(), array( 'tab' => $this->report_tab ), $args ) );
 	}
 
 	/**
@@ -143,7 +184,7 @@ final class ListScreen extends BaseScreen {
 						'order'    => 'key',
 						'per_page' => 'int',
 						'view'     => 'key',
-					),
+					) + ( null === $this->report ? array() : $this->report->persist_input() ),
 				)
 			);
 		}
@@ -215,15 +256,36 @@ final class ListScreen extends BaseScreen {
 	 * @return array<string, mixed>
 	 */
 	public function view( string $key ): array {
-		$def = $this->list_def( $key );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the view is read-only state in the URL; ListView checks every part.
-		$args = wp_unslash( $_GET );
-
-		return ListView::parse( (array) $args, $def['fields'], $def['defaults'], $def['sizes'] );
+		return $this->parse( $key, (array) wp_unslash( $_GET ) );
 	}
 
 	/**
-	 * Link to a list with a view; the panel tab is left out for the first list.
+	 * A view from query arguments. In a report it also has what every report
+	 * view has: the tab, the persisted params, and `params` (none for a list).
+	 *
+	 * @param string               $key  List key.
+	 * @param array<string, mixed> $args Query arguments, unslashed.
+	 * @return array<string, mixed>
+	 */
+	private function parse( string $key, array $args ): array {
+		$def  = $this->list_def( $key );
+		$view = ListView::parse( $args, $def['fields'], $def['defaults'], $def['sizes'] );
+
+		if ( null === $this->report ) {
+			return $view;
+		}
+
+		return $view + array(
+			'tab'     => $this->report_tab,
+			'persist' => $this->report->persisted( $args ),
+			'params'  => array(),
+		);
+	}
+
+	/**
+	 * Link to a list with a view; the panel tab is left out for the first
+	 * list, and null drops an argument.
 	 *
 	 * @param string               $key   List key.
 	 * @param array<string, mixed> $view  The view.
@@ -237,8 +299,7 @@ final class ListScreen extends BaseScreen {
 			$args['view'] = $def['key'];
 		}
 
-		// add_query_arg() doesn't encode values, and the view's come from the request.
-		return add_query_arg( rawurlencode_deep( array_merge( $args, $extra ) ), $this->url() );
+		return $this->url( array_merge( $args, $extra ) );
 	}
 
 	/**
@@ -280,6 +341,16 @@ final class ListScreen extends BaseScreen {
 	 * The screen's body.
 	 */
 	public function render(): string {
+		return $this->parts()['html'];
+	}
+
+	/**
+	 * The screen's body, and what a report puts in its own head instead of the
+	 * list's: the line by the title and the buttons.
+	 *
+	 * @return array{html: string, view: array<string, mixed>, detail: bool, meta: string, actions_html: string}
+	 */
+	public function parts(): array {
 		$key    = $this->current_list();
 		$def    = $this->list_def( $key );
 		$view   = $this->view( $key );
@@ -287,20 +358,16 @@ final class ListScreen extends BaseScreen {
 
 		// A record opened in place: its detail view, with a back link that keeps the filters.
 		if ( $detail instanceof DetailScreen && null !== $detail->requested() ) {
-			return $detail->render(
-				(string) $detail->requested(),
-				$view,
-				function ( array $changes ) use ( $key, $view, $detail ): string {
-					$args = array( $detail->param() => (string) $detail->requested() );
-					foreach ( $changes as $name => $value ) {
-						if ( null === $value ) {
-							unset( $args[ $name ] );
-						} else {
-							$args[ $name ] = $value;
-						}
-					}
-					return $this->link( $key, $view, $args );
-				}
+			return array(
+				'html'         => $detail->render(
+					(string) $detail->requested(),
+					$view,
+					fn( array $changes ): string => $this->link( $key, $view, array_merge( array( $detail->param() => (string) $detail->requested() ), $changes ) )
+				),
+				'view'         => $view,
+				'detail'       => true,
+				'meta'         => '',
+				'actions_html' => '',
 			);
 		}
 
@@ -309,16 +376,22 @@ final class ListScreen extends BaseScreen {
 		$filtered = ListView::filtered( $view, $def['defaults'] );
 		$before   = $this->config['before'] ?? null;
 		$html     = '';
+		$head     = '';
+		$meta     = '';
+		$actions  = '';
 
-		$head = '';
-		if ( ! empty( $this->config['title'] ) ) {
-			$meta = $this->config['meta'] ?? '';
+		if ( null !== $this->report || ! empty( $this->config['title'] ) ) {
+			$meta    = $this->config['meta'] ?? '';
+			$meta    = is_callable( $meta ) ? (string) $meta( $view ) : (string) $meta;
+			$actions = $this->head_actions( $key, $view );
+		}
+		if ( null === $this->report && ! empty( $this->config['title'] ) ) {
 			$head = PageHead::markup(
 				array(
 					'title'        => (string) $this->config['title'],
 					'description'  => (string) ( $this->config['intro'] ?? '' ),
-					'meta'         => is_callable( $meta ) ? (string) $meta( $view ) : (string) $meta,
-					'actions_html' => $this->head_actions( $key, $view ),
+					'meta'         => $meta,
+					'actions_html' => $actions,
 				)
 			);
 		}
@@ -361,7 +434,13 @@ final class ListScreen extends BaseScreen {
 			)
 			. '</div>';
 
-		return $html . $this->drawer_markup( $key, $view );
+		return array(
+			'html'         => $html . $this->drawer_markup( $key, $view ),
+			'view'         => $view,
+			'detail'       => false,
+			'meta'         => $meta,
+			'actions_html' => $actions,
+		);
 	}
 
 	/**
@@ -435,7 +514,7 @@ final class ListScreen extends BaseScreen {
 	public function run_export( array $input ): void {
 		$key                 = isset( $this->lists[ (string) $input['view'] ] ) ? (string) $input['view'] : (string) array_key_first( $this->lists );
 		$def                 = $this->list_def( $key );
-		$view                = ListView::parse( $input, $def['fields'], $def['defaults'], $def['sizes'] );
+		$view                = $this->parse( $key, $input );
 		$export              = (array) $def['export'];
 		$file                = isset( $export['filename'] ) && is_callable( $export['filename'] ) ? (string) $export['filename']( $view ) : $this->kit->id() . '-' . $this->id . '-' . wp_date( 'Y-m-d' );
 		[ $headings, $rows ] = $this->export_rows( $key, $view );
@@ -659,6 +738,7 @@ final class ListScreen extends BaseScreen {
 			$args = ListView::args( $view, $def['defaults'], $def['fields'] );
 			unset( $args['paged'] );
 			$args['view'] = $key;
+			$args        += $view['persist'] ?? array();
 			$html        .= Button::markup(
 				array(
 					'label'   => (string) ( $def['export']['label'] ?? $this->kit->strings()->get( 'export_csv' ) ),

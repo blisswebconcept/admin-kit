@@ -14,6 +14,7 @@ use BlissWebConcept\AdminKit\Component\EmptyState;
 use BlissWebConcept\AdminKit\Component\Facts;
 use BlissWebConcept\AdminKit\Component\Html;
 use BlissWebConcept\AdminKit\Component\Notice;
+use BlissWebConcept\AdminKit\Component\Pill;
 use BlissWebConcept\AdminKit\Component\ProgressBar;
 use BlissWebConcept\AdminKit\Component\Table;
 use BlissWebConcept\AdminKit\Component\Tiles;
@@ -29,6 +30,12 @@ defined( 'ABSPATH' ) || exit;
  *
  * Types: tiles, chart, table, cards, notes, facts, section, html, and for
  * detail views profile, progress and timeline.
+ *
+ * Every block drawn in a panel (chart, table, facts, progress, profile,
+ * timeline, and notes with a title) also takes `id` (on the panel, for links
+ * to it), `foot` (a line under it) and `actions_html` (escaped HTML from the
+ * plugin, beside the title, so the block needs one; under the facts in a
+ * profile).
  */
 final class Blocks {
 
@@ -99,30 +106,16 @@ final class Blocks {
 
 			case 'chart':
 				$chart = Chart::markup( $block );
-				return '' === $chart ? '' : self::panel( $chart );
+				return '' === $chart ? '' : self::panel( $chart, $block );
 
 			case 'table':
-				return self::panel( self::table( $block ), $title, (string) ( $block['description'] ?? '' ) );
+				return self::panel( self::table( $block ), $block, $title, (string) ( $block['description'] ?? '' ) );
 
 			case 'cards':
 				return self::cards( $block );
 
 			case 'notes':
-				$notes = '';
-				foreach ( (array) ( $block['items'] ?? array() ) as $note ) {
-					if ( ! is_array( $note ) || empty( $note['text'] ) ) {
-						continue;
-					}
-					$props = array(
-						'tone' => (string) ( $note['tone'] ?? 'info' ),
-						'text' => (string) $note['text'],
-					);
-					if ( ! empty( $note['link']['url'] ) ) {
-						$props['actions_html'] = '<a href="' . esc_url( (string) $note['link']['url'] ) . '">' . esc_html( (string) ( $note['link']['label'] ?? '' ) ) . '</a>';
-					}
-					$notes .= Notice::markup( $props );
-				}
-				return '' === $notes ? '' : '<div class="bwc-report__notes">' . $notes . '</div>';
+				return self::notes( $block, $title );
 
 			case 'facts':
 				$items = array();
@@ -130,12 +123,12 @@ final class Blocks {
 					$items[] = is_array( $item ) ? array(
 						'label' => (string) ( $item['term'] ?? $item['label'] ?? '' ),
 						'value' => (string) ( $item['description'] ?? $item['value'] ?? '' ),
-					) : array(
+					) + array_intersect_key( $item, array( 'value_html' => true ) ) : array(
 						'label' => (string) $term,
 						'value' => (string) $item,
 					);
 				}
-				return self::panel( Facts::markup( array( 'items' => $items ) ), $title );
+				return self::panel( Facts::markup( array( 'items' => $items ) ), $block, $title );
 
 			case 'section':
 				$inner = self::render( array_values( array_filter( (array) ( $block['blocks'] ?? array() ), 'is_array' ) ), $url );
@@ -168,7 +161,7 @@ final class Blocks {
 						. ( empty( $item['note'] ) ? '' : '<span class="bwc-report__progress-note">' . esc_html( (string) $item['note'] ) . '</span>' )
 						. '</li>';
 				}
-				return '' === $list ? '' : self::panel( '<ul class="bwc-report__progress">' . $list . '</ul>', $title );
+				return '' === $list ? '' : self::panel( '<ul class="bwc-report__progress">' . $list . '</ul>', $block, $title );
 
 			case 'timeline':
 				return self::timeline( $block, $url );
@@ -180,25 +173,66 @@ final class Blocks {
 	/**
 	 * A block's white panel, with a title when it has one.
 	 *
-	 * @param string $content     Escaped HTML.
-	 * @param string $title       Title.
-	 * @param string $description Line under the title.
+	 * @param string               $content     Escaped HTML.
+	 * @param array<string, mixed> $block       Block, for its id, foot and (beside the panel's title) actions_html.
+	 * @param string               $title       Title; '' when the content has its own.
+	 * @param string               $description Line under the title.
+	 * @param string               $anchor      Id on the box around the panel.
 	 */
-	private static function panel( string $content, string $title = '', string $description = '' ): string {
+	private static function panel( string $content, array $block, string $title = '', string $description = '', string $anchor = '' ): string {
 		if ( '' === $content ) {
 			return '';
 		}
 
-		$props = array( 'content_html' => $content );
+		$props = array( 'content_html' => $content ) + array_intersect_key(
+			$block,
+			array(
+				'id'   => true,
+				'foot' => true,
+			)
+		);
 		if ( '' !== $title ) {
-			$props['title'] = $title;
-			$props['level'] = 3;
+			$props['title']             = $title;
+			$props['level']             = 3;
+			$props['head_actions_html'] = (string) ( $block['actions_html'] ?? '' );
 		}
 		if ( '' !== $description ) {
 			$props['subtitle'] = $description;
 		}
 
-		return '<div class="bwc-report__block">' . Card::markup( $props ) . '</div>';
+		return '<div class="bwc-report__block"' . ( '' === $anchor ? '' : ' id="' . esc_attr( $anchor ) . '"' ) . '>' . Card::markup( $props ) . '</div>';
+	}
+
+	/**
+	 * Notes: a stack of notices, in a panel when the block has a title.
+	 *
+	 * @param array<string, mixed> $block Block: items (tone, title, text, link), description, empty (said in the panel when there are none).
+	 * @param string               $title Title.
+	 */
+	private static function notes( array $block, string $title ): string {
+		$notes = '';
+		foreach ( (array) ( $block['items'] ?? array() ) as $note ) {
+			if ( ! is_array( $note ) || empty( $note['text'] ) ) {
+				continue;
+			}
+			$props = array(
+				'tone'  => (string) ( $note['tone'] ?? 'info' ),
+				'title' => (string) ( $note['title'] ?? '' ),
+				'text'  => (string) $note['text'],
+			);
+			if ( ! empty( $note['link']['url'] ) ) {
+				$props['actions_html'] = '<a href="' . esc_url( (string) $note['link']['url'] ) . '">' . esc_html( (string) ( $note['link']['label'] ?? '' ) ) . '</a>';
+			}
+			$notes .= Notice::markup( $props );
+		}
+
+		if ( '' !== $notes ) {
+			$notes = '<div class="bwc-report__notes">' . $notes . '</div>';
+		} elseif ( '' !== $title && ! empty( $block['empty'] ) ) {
+			$notes = EmptyState::markup( array( 'text' => (string) $block['empty'] ) );
+		}
+
+		return '' === $title ? $notes : self::panel( $notes, $block, $title, (string) ( $block['description'] ?? '' ) );
 	}
 
 	/**
@@ -231,7 +265,10 @@ final class Blocks {
 			foreach ( array_keys( $columns ) as $id ) {
 				$cells[ $id ] = ListScreen::cell( $fields[ $id ], $item );
 			}
-			$rows[] = array( 'cells' => $cells );
+			$rows[] = array(
+				'cells' => $cells,
+				'state' => (string) Html::pick( $item['_state'] ?? 'default', array( 'current', 'quiet' ), 'default' ),
+			);
 		}
 
 		return Table::markup(
@@ -257,8 +294,11 @@ final class Blocks {
 				continue;
 			}
 			$current = ! empty( $item['current'] );
-			$inner   = '<span class="bwc-report__card-title">' . esc_html( (string) $item['title'] ) . '</span>'
-				. ( empty( $item['meta'] ) ? '' : '<span class="bwc-report__card-meta">' . esc_html( (string) $item['meta'] ) . '</span>' );
+			$inner   = '<span class="bwc-report__card-title">' . esc_html( (string) $item['title'] ) . '</span>';
+			// One line, or a list of them.
+			foreach ( array_filter( (array) ( $item['meta'] ?? array() ) ) as $line ) {
+				$inner .= '<span class="bwc-report__card-meta">' . esc_html( (string) $line ) . '</span>';
+			}
 
 			$cards .= empty( $item['url'] )
 				? '<span class="bwc-report__card">' . $inner . '</span>'
@@ -281,9 +321,9 @@ final class Blocks {
 	}
 
 	/**
-	 * A person or thing: avatar with initials, name, facts.
+	 * A person or thing: avatar with initials, name, pills, facts, buttons.
 	 *
-	 * @param array<string, mixed> $block Block.
+	 * @param array<string, mixed> $block Block: avatar, line, pills (Pill props), facts, actions_html (escaped HTML).
 	 */
 	private static function profile( array $block ): string {
 		$name  = (string) ( $block['avatar'] ?? $block['name'] ?? '' );
@@ -295,6 +335,8 @@ final class Blocks {
 			);
 		}
 
+		$pills = implode( '', array_map( array( Pill::class, 'markup' ), array_filter( (array) ( $block['pills'] ?? array() ), 'is_array' ) ) );
+
 		return self::panel(
 			'<div class="bwc-report__profile">'
 				. ( '' === $name ? '' : Avatar::markup(
@@ -305,20 +347,23 @@ final class Blocks {
 				) )
 				. '<div class="bwc-report__profile-body">'
 				. ( empty( $block['line'] ) ? '' : '<p class="bwc-report__profile-line">' . esc_html( (string) $block['line'] ) . '</p>' )
+				. ( '' === $pills ? '' : '<div class="bwc-report__profile-pills">' . $pills . '</div>' )
 				. ( $facts ? Facts::markup(
 					array(
 						'items'  => $facts,
 						'layout' => 'columns',
 					)
 				) : '' )
-				. '</div></div>'
+				. ( empty( $block['actions_html'] ) ? '' : '<div class="bwc-report__profile-actions">' . $block['actions_html'] . '</div>' )
+				. '</div></div>',
+			$block
 		);
 	}
 
 	/**
 	 * A timeline with its own page parameter; paging keeps the reader's place.
 	 *
-	 * @param array<string, mixed>                          $block Block: title, days (label, events), param, perPage, total, page, empty.
+	 * @param array<string, mixed>                          $block Block: title, days (label, events), param, perPage, total, page, empty, id, foot, actions_html.
 	 * @param callable(array<string, scalar|null>): string $url   Link builder.
 	 */
 	private static function timeline( array $block, callable $url ): string {
@@ -330,6 +375,9 @@ final class Blocks {
 		);
 		if ( ! empty( $block['empty'] ) ) {
 			$props['empty'] = (string) $block['empty'];
+		}
+		if ( ! empty( $block['actions_html'] ) ) {
+			$props['actions_html'] = (string) $block['actions_html'];
 		}
 
 		$total = (int) ( $block['total'] ?? 0 );
@@ -344,6 +392,7 @@ final class Blocks {
 			);
 		}
 
-		return '<div class="bwc-report__block" id="bwc-timeline">' . Card::markup( array( 'content_html' => Timeline::markup( $props ) ) ) . '</div>';
+		// The wrapper keeps the pages' anchor; the block's own id goes on the panel in it.
+		return self::panel( Timeline::markup( $props ), $block, '', '', 'bwc-timeline' );
 	}
 }

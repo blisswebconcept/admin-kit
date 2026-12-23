@@ -164,6 +164,7 @@ final class SettingsScreen extends BaseScreen {
 				'input'      => array(
 					$this->option => 'array',
 					'_bwc_group'  => 'key',
+					'_bwc_seen'   => 'text',
 				),
 				'redirect'   => function ( array $input, mixed $result, string $back ): string {
 					$group = (string) $input['_bwc_group'];
@@ -265,6 +266,14 @@ final class SettingsScreen extends BaseScreen {
 	 * @return array{tone: string, text: string, links?: list<array{label: string, url: string}>}
 	 */
 	public function save( array $input ): array {
+		// The page posts every group, so an old one would undo what was saved since.
+		if ( ! hash_equals( $this->fingerprint(), (string) ( $input['_bwc_seen'] ?? '' ) ) ) {
+			return array(
+				'tone' => 'danger',
+				'text' => $this->kit->strings()->get( 'settings_changed' ),
+			);
+		}
+
 		$before = $this->storage->stored();
 		$result = $this->storage->save( (array) ( $input[ $this->option ] ?? array() ) );
 		$after  = $this->storage->stored();
@@ -317,6 +326,14 @@ final class SettingsScreen extends BaseScreen {
 			'text'  => $text,
 			'links' => $links,
 		);
+	}
+
+	/**
+	 * Stands for the stored settings, so a save can tell whether they changed
+	 * after its page was opened.
+	 */
+	private function fingerprint(): string {
+		return wp_hash( (string) wp_json_encode( $this->storage->stored() ) );
 	}
 
 	/**
@@ -391,6 +408,7 @@ final class SettingsScreen extends BaseScreen {
 		) . '>'
 			. $kit->actions()->fields( $this->action() )
 			. '<input type="hidden" name="_bwc_group" value="' . esc_attr( $current ) . '" data-bwc-settings-current>'
+			. '<input type="hidden" name="_bwc_seen" value="' . esc_attr( $this->fingerprint() ) . '">'
 			. $intro . $body . '</form>';
 	}
 
@@ -497,9 +515,10 @@ final class SettingsScreen extends BaseScreen {
 	}
 
 	/**
-	 * The "Remove data on delete" card, last in the last group.
+	 * The "Remove data on delete" card, last in its group: the one named, or
+	 * the last.
 	 *
-	 * @param array<string, mixed> $danger path, label, description, checkbox.
+	 * @param array<string, mixed> $danger path, label, description, checkbox, group.
 	 */
 	private function add_danger( array $danger ): void {
 		$path  = $this->split( (string) ( $danger['path'] ?? 'general.delete_data' ) );
@@ -516,11 +535,12 @@ final class SettingsScreen extends BaseScreen {
 			return;
 		}
 
-		$key = '_danger';
+		$key   = '_danger';
+		$group = sanitize_key( (string) ( $danger['group'] ?? '' ) );
 
 		$this->sections[ $key ] = array(
 			'key'             => $key,
-			'group'           => (string) array_key_last( $this->groups ),
+			'group'           => isset( $this->groups[ $group ] ) ? $group : (string) array_key_last( $this->groups ),
 			'label'           => $label,
 			'description'     => (string) ( $danger['description'] ?? '' ),
 			'switch'          => null,

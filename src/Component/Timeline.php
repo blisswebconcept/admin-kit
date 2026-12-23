@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  * screen-reader users can jump by heading. Icons are kit Icon names.
  *
  * @phpstan-type TimelineEvent array{ time: string, text: string, meta?: string, kind?: string, icon?: string }
- * @phpstan-type TimelineProps array{ title: string, level?: 2|3, days: list<array{ label: string, events: list<TimelineEvent> }>, pagination?: array<string, mixed>, empty?: string, foot?: string }
+ * @phpstan-type TimelineProps array{ title: string, level?: 2|3, days: list<array{ label: string, events: list<TimelineEvent> }>, pagination?: array<string, mixed>, empty?: string, foot?: string, actions_html?: string }
  */
 final class Timeline {
 
@@ -23,7 +23,7 @@ final class Timeline {
 	/**
 	 * The timeline.
 	 *
-	 * @param array<string, mixed> $props title, level, days, pagination, empty, foot.
+	 * @param array<string, mixed> $props title, level, days, pagination, empty, foot, actions_html (escaped HTML, beside the title).
 	 * @phpstan-param TimelineProps $props
 	 */
 	public static function markup( array $props ): string {
@@ -35,8 +35,9 @@ final class Timeline {
 		$title_id = Html::id( 'timeline' );
 		$days     = (array) ( $props['days'] ?? array() );
 
-		$html = '<section class="bwc-timeline" aria-labelledby="' . esc_attr( $title_id ) . '">'
-			. '<h' . $level . ' class="bwc-timeline__title" id="' . esc_attr( $title_id ) . '">' . esc_html( (string) $props['title'] ) . '</h' . $level . '>';
+		$title = '<h' . $level . ' class="bwc-timeline__title" id="' . esc_attr( $title_id ) . '">' . esc_html( (string) $props['title'] ) . '</h' . $level . '>';
+		$html  = '<section class="bwc-timeline" aria-labelledby="' . esc_attr( $title_id ) . '">'
+			. ( empty( $props['actions_html'] ) ? $title : '<div class="bwc-timeline__head">' . $title . '<div class="bwc-timeline__actions">' . $props['actions_html'] . '</div></div>' );
 
 		if ( ! $days ) {
 			$html .= empty( $props['empty'] ) ? '' : EmptyState::markup(

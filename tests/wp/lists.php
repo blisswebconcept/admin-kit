@@ -10,6 +10,7 @@
 use BlissWebConcept\AdminKit\Kit;
 use BlissWebConcept\AdminKit\Screen\ListScreen;
 use BlissWebConcept\AdminKit\Screen\ListView;
+use BlissWebConcept\AdminKit\Screen\ReportScreen;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -779,6 +780,358 @@ bwc_test(
 		$cache->forget_all();
 		bwc_same( false, get_option( 'bwc_test_bwc_cache_index' ), 'forget_all clears the index' );
 		bwc_same( null, $cache->built( 'f' ), 'and every entry' );
+
+		$cache->remember( 't', 1, 60, static fn(): int => 1 );
+		delete_option( 'bwc_test_bwc_cache_index' );
+		$cache->forget( 't' );
+		bwc_same( null, $cache->built( 't' ), 'forgotten though the index lost it' );
 		remove_all_actions( 'admin_post_bwc_test_bwc_refresh' );
+	}
+);
+
+/**
+ * A report whose second tab is a list, in a Shell.
+ *
+ * @param array<string, mixed> $config List config over the defaults.
+ * @param array<string, mixed> $report Report config over the defaults.
+ */
+function bwc_test_list_in_report( array $config = array(), array $report = array() ): ReportScreen {
+	$kit    = Kit::instance();
+	$screen = $kit->report_screen(
+		$report + array(
+			'id'      => 'insights',
+			'label'   => 'Insights',
+			'title'   => 'Insights',
+			'persist' => array( 'team' ),
+			'tabs'    => array(
+				'overview' => array(
+					'label'  => 'Overview',
+					'blocks' => static fn(): array => array(),
+				),
+				'members'  => bwc_test_list_screen(
+					$config + array(
+						'id'    => 'members',
+						'label' => 'Members',
+						'title' => 'The list title',
+						'intro' => 'The list intro',
+					)
+				),
+			),
+		)
+	);
+	$kit->shell(
+		array(
+			'menu'    => array( 'slug' => 'bwc-test-report' ),
+			'screens' => array( $screen ),
+		)
+	);
+
+	return $screen;
+}
+
+/**
+ * Every link in some HTML, decoded, that isn't to admin-post.php.
+ *
+ * @param string $html HTML.
+ * @return list<string>
+ */
+function bwc_test_links( string $html ): array {
+	preg_match_all( '/href="([^"#][^"]*)"/', $html, $found );
+
+	return array_values( array_filter( array_map( 'html_entity_decode', $found[1] ), static fn( string $url ): bool => ! str_contains( $url, 'admin-post.php' ) ) );
+}
+
+bwc_test(
+	'list in a report: one head, and every link, form and page stays on the report\'s tab with its persisted params',
+	static function (): void {
+		bwc_test_kit();
+		wp_set_current_user( 1 );
+		$seen   = array();
+		$report = bwc_test_list_in_report(
+			array(
+				'per_page' => array( 5, 20 ),
+				'meta'     => static fn( array $view ): string => 'Meta team ' . $view['persist']['team'],
+				'note'     => static fn( array $view ): string => 'Note team ' . $view['persist']['team'],
+				'before'   => static fn( array $view ): string => '<p>Before team ' . esc_html( $view['persist']['team'] ) . '</p>',
+				'actions'  => static function ( ListScreen $screen, array $view ) use ( &$seen ): string {
+					$seen = $view;
+					return '<a href="' . esc_url( $screen->link( 'default', $view, array( 'x' => '1' ) ) ) . '">Mine</a>';
+				},
+				'export'   => array(),
+				'bulk'     => array(
+					'flag' => array(
+						'label'   => 'Flag',
+						'handler' => static fn(): ?array => null,
+					),
+				),
+				'drawer'   => array(
+					'load' => static fn( $id ): ?array => array( 'name' => 'Row ' . $id ),
+					'save' => static fn(): int => 1,
+				),
+			),
+			array(
+				'intro'          => 'The report intro',
+				'header_actions' => static fn( array $view, ReportScreen $screen ): string => '<a href="' . esc_url( $screen->link( $view, array( 'team' => null ) ) ) . '">Hide team</a>',
+			)
+		);
+
+		$_GET = array(
+			'page'     => 'bwc-test-report',
+			'tab'      => 'members',
+			'team'     => '1',
+			'search'   => 'Row',
+			'filters'  => array( 'kind' => 'offer' ),
+			'per_page' => '5',
+			'paged'    => '2',
+			'junk'     => 'dropped',
+		);
+		$html = $report->render();
+
+		bwc_same( array( 1, 1 ), array( substr_count( $html, 'bwc-head__title' ), substr_count( $html, '<h2 class="bwc-head__title">Insights</h2>' ) ), 'the report\'s head, once' );
+		bwc_same( false, str_contains( $html, 'The list intro' ), 'not the list\'s intro' );
+		bwc_same( true, strpos( $html, 'Hide team' ) < strpos( $html, '>Mine<' ) && strpos( $html, '>Mine<' ) < strpos( $html, 'Export CSV' ) && strpos( $html, 'Export CSV' ) < strpos( $html, 'bwc-report__tabs' ), 'the report\'s actions, the list\'s, then Export, in the head' );
+		bwc_same( true, str_contains( $html, '<span class="bwc-head__meta">Meta team 1</span>' ) && str_contains( $html, 'Note team 1' ) && str_contains( $html, 'Before team 1' ), 'meta, note and before see the persisted params' );
+		bwc_same( array( 'members', array( 'team' => '1' ), array() ), array( $seen['tab'], $seen['persist'], $seen['params'] ), 'the view has what a report view has' );
+		bwc_same( true, str_contains( $html, '<span class="bwc-nav__label">Members</span>' ) && str_contains( $html, 'Showing 6–10 of' ), 'the tab has the list\'s label; its second page shows' );
+
+		$hide  = 0;
+		$links = bwc_test_links( $html );
+		foreach ( $links as $url ) {
+			parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+			bwc_same( 'bwc-test-report', $args['page'] ?? '', 'on the report\'s page: ' . $url );
+			$hide += isset( $args['team'] ) ? 0 : 1;
+			bwc_same( false, isset( $args['junk'] ), 'nothing undeclared: ' . $url );
+		}
+		bwc_same( true, count( $links ) > 15 && 1 === $hide, 'only the header link that drops the team switch lacks it' );
+		$list_links = bwc_test_links( substr( $html, (int) strpos( $html, 'class="bwc-list' ) ) );
+		bwc_same( count( $list_links ), count( array_filter( $list_links, static fn( string $url ): bool => str_contains( $url, 'tab=members' ) && str_contains( $url, 'team=1' ) ) ), 'every list link: chips, sorting, pages, rows, Clear filters' );
+
+		preg_match( '/<form class="bwc-list__toolbar".*?<\/form>/s', $html, $form );
+		foreach ( array( 'page" value="bwc-test-report', 'tab" value="members', 'team" value="1', 'filters[kind]" value="offer' ) as $input ) {
+			bwc_same( 1, substr_count( $form[0], '<input type="hidden" name="' . $input . '">' ), 'the search form carries ' . $input );
+		}
+
+		preg_match( '/<form class="bwc-pagination__jump".*?<\/form>/s', $html, $jump );
+		bwc_same( true, str_contains( $jump[0], 'name="tab" value="members"' ) && str_contains( $jump[0], 'name="team" value="1"' ), 'so does the page number box' );
+
+		bwc_same( 1, preg_match( '/href="([^"]*bwc_test_bwc_export_members[^"]*)"/', $html, $export ), 'the export link' );
+		parse_str( (string) wp_parse_url( html_entity_decode( $export[1] ), PHP_URL_QUERY ), $args );
+		bwc_same( array( '1', 'Row', 'offer' ), array( $args['team'], $args['search'], $args['filters']['kind'] ), 'with the persisted params and the view' );
+
+		foreach ( array( 'export_members', 'bulk_members', 'drawer_members' ) as $name ) {
+			bwc_same( 1, count( $GLOBALS['wp_filter'][ 'admin_post_bwc_test_bwc_' . $name ]->callbacks[10] ), $name . ' hooked once' );
+			remove_all_actions( 'admin_post_bwc_test_bwc_' . $name );
+		}
+		$_GET = array();
+	}
+);
+
+bwc_test(
+	'list in a report: the query and the detail see the persisted params; an open record keeps its place and hides the head',
+	static function (): void {
+		$kit = bwc_test_kit();
+		wp_set_current_user( 1 );
+		$seen   = array();
+		$query  = bwc_test_list_query( bwc_test_list_rows( 12 ) );
+		$detail = $kit->detail_screen(
+			array(
+				'param'   => 'member',
+				'load'    => static fn( $id ): ?array => '3' === (string) $id ? array( 'name' => 'Ama' ) : null,
+				'title'   => static fn( array $row ): string => $row['name'],
+				'missing' => 'That member no longer exists.',
+				'blocks'  => static function ( array $row, array $view ) use ( &$seen ): array {
+					$seen['detail'] = $view['persist'];
+					return array(
+						array(
+							'type'    => 'timeline',
+							'title'   => 'What they did',
+							'days'    => array(),
+							'perPage' => 10,
+							'total'   => 30,
+							'page'    => 2,
+						),
+					);
+				},
+			)
+		);
+		$report = bwc_test_list_in_report(
+			array(
+				'detail' => $detail,
+				'export' => array(),
+				'query'  => static function ( array $view ) use ( $query, &$seen ): array {
+					$seen['query'] = $view['persist'];
+					return $query( $view );
+				},
+			)
+		);
+
+		$_GET = array(
+			'tab'  => 'members',
+			'team' => '1',
+		);
+		$report->render();
+		bwc_same( array( 'team' => '1' ), $seen['query'], 'the query' );
+
+		$_GET['member']  = '3';
+		$_GET['filters'] = array( 'kind' => 'main' );
+		$html            = $report->render();
+		bwc_same( array( 'team' => '1' ), $seen['detail'], 'the detail\'s blocks' );
+		bwc_same( array( false, true, true ), array( str_contains( $html, 'bwc-head' ), str_contains( $html, 'bwc-report__tabs' ), str_contains( $html, '<h2 class="bwc-detail__title">Ama</h2>' ) ), 'the record\'s title instead of the report\'s head; the tabs stay' );
+		preg_match( '/<a class="bwc-detail__back" href="([^"]*)">/', $html, $back );
+		parse_str( (string) wp_parse_url( html_entity_decode( $back[1] ), PHP_URL_QUERY ), $args );
+		bwc_same(
+			array(
+				'page'    => 'bwc-test-report',
+				'team'    => '1',
+				'tab'     => 'members',
+				'filters' => array( 'kind' => 'main' ),
+			),
+			$args,
+			'the back link: the same tab, team and filters, without the record'
+		);
+		bwc_same( 1, preg_match( '/href="([^"]*events=3[^"]*)#bwc-timeline"/', $html, $next ), 'the next timeline page' );
+		bwc_same( true, str_contains( $next[1], 'tab=members' ) && str_contains( $next[1], 'team=1' ) && str_contains( $next[1], 'member=3' ), 'keeps the tab, the team and the record' );
+
+		$_GET['member'] = '999';
+		bwc_same( true, str_contains( $report->render(), 'That member no longer exists.' ), 'a member that doesn\'t exist' );
+		$_GET['member'] = array( '3' );
+		bwc_same( true, str_contains( $report->render(), 'bwc-list__toolbar' ), 'an array for a member: the list' );
+		$_GET = array();
+		remove_all_actions( 'admin_post_bwc_test_bwc_export_members' );
+	}
+);
+
+bwc_test(
+	'list in a report: hostile and malformed request values do no harm',
+	static function (): void {
+		bwc_test_kit();
+		wp_set_current_user( 1 );
+		$report = bwc_test_list_in_report( array( 'export' => array() ) );
+		$bad    = '"><script>alert(1)</script>';
+
+		$_GET = array(
+			'tab'     => 'members',
+			'team'    => $bad . 'x&tab=overview',
+			'search'  => $bad,
+			'filters' => array( 'kind' => $bad ),
+			'orderby' => array( 'x' ),
+			'nope'    => $bad,
+		);
+		$html = $report->render();
+		bwc_same( false, str_contains( $html, '<script' ) || str_contains( $html, 'alert(1)' ), 'no script from the persisted param, the search or an unknown one' );
+		foreach ( bwc_test_links( $html ) as $url ) {
+			parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+			bwc_same( true, in_array( $args['tab'] ?? '', array( '', 'members' ), true ) && ! str_contains( (string) $args['team'], '<' ), 'the value stays a value: ' . $url );
+		}
+		bwc_same( true, str_contains( $html, 'name="team" value="&quot;&gt;x&amp;tab=overview"' ), 'escaped in the form' );
+
+		$_GET = array(
+			'tab'    => 'members',
+			'team'   => array( 'x' => '1' ),
+			'search' => array( 'x' ),
+			'paged'  => array( '2' ),
+		);
+		$html = $report->render();
+		bwc_same( false, str_contains( $html, 'team' ), 'an array for a persisted param is no param' );
+		bwc_same( '', $report->view( 'members' )['search'], 'nor a search' );
+
+		$_GET = array( 'tab' => 'nope' );
+		bwc_same( 'overview', $report->current_tab(), 'an unknown tab: the first' );
+		$_GET = array( 'tab' => array( 'members' ) );
+		bwc_same( 'overview', $report->current_tab(), 'and an array' );
+		$_GET = array();
+		remove_all_actions( 'admin_post_bwc_test_bwc_export_members' );
+	}
+);
+
+bwc_test(
+	'list in a report: the export gets the persisted params, sanitized, after the capability and the nonce',
+	static function (): void {
+		$kit = bwc_test_kit();
+		wp_set_current_user( 1 );
+		$got  = array();
+		$stop = static function ( string $what ) use ( &$got ): callable {
+			return static function ( array $view ) use ( &$got, $what ): string {
+				$got[ $what ] = $view;
+				return 'file';
+			};
+		};
+		bwc_test_list_in_report(
+			array(
+				'capability' => 'edit_posts',
+				'export'     => array(
+					'filename' => $stop( 'filename' ),
+					'headings' => static function ( array $view ) use ( &$got ): array {
+						$got['headings'] = $view;
+						return array( 'Name' );
+					},
+					'rows'     => static function ( array $view ) use ( &$got ): never {
+						$got['rows'] = $view;
+						throw new RuntimeException( 'Enough.' ); // The download would end the request.
+					},
+				),
+			)
+		);
+		$request = array(
+			'_wpnonce' => wp_create_nonce( 'bwc_test_bwc_export_members' ),
+			'team'     => '<b>1</b>',
+			'search'   => 'Row',
+			'junk'     => 'x',
+		);
+		bwc_throws( static fn() => $kit->actions()->dispatch( 'export_members', $request ), 'the export ran' );
+		foreach ( array( 'filename', 'headings', 'rows' ) as $what ) {
+			bwc_same( array( array( 'team' => '1' ), 'Row', 'members' ), array( $got[ $what ]['persist'], $got[ $what ]['search'], $got[ $what ]['tab'] ), $what . ' sees what the screen shows' );
+		}
+
+		bwc_throws( static fn() => $kit->actions()->dispatch( 'export_members', array( 'team' => array( 'x' ) ) + $request ), 'an array for the param' );
+		bwc_same( array(), $got['rows']['persist'], 'is no param' );
+
+		$got = array();
+		bwc_same( 403, $kit->actions()->dispatch( 'export_members', array( '_wpnonce' => 'x' ) + $request )['status'], 'a bad nonce' );
+		$subscriber = bwc_test_user( 'subscriber' );
+		try {
+			wp_set_current_user( $subscriber );
+			bwc_same( 403, $kit->actions()->dispatch( 'export_members', array( '_wpnonce' => wp_create_nonce( 'bwc_test_bwc_export_members' ) ) + $request )['status'], 'without the list\'s capability' );
+		} finally {
+			wp_set_current_user( 1 );
+			bwc_test_remove_users( $subscriber );
+		}
+		bwc_same( array(), $got, 'nothing read for either' );
+		remove_all_actions( 'admin_post_bwc_test_bwc_export_members' );
+	}
+);
+
+bwc_test(
+	'list in a report: a user without the list\'s capability gets neither its tab nor its data',
+	static function (): void {
+		bwc_test_kit();
+		$reads  = 0;
+		$config = array(
+			'capability' => 'manage_options',
+			'query'      => static function () use ( &$reads ): array {
+				++$reads;
+				return array();
+			},
+		);
+		$editor = bwc_test_user( 'editor' );
+		$admin  = bwc_test_user( 'administrator' );
+		try {
+			$report = bwc_test_list_in_report( $config, array( 'capability' => 'edit_posts' ) );
+			$_GET   = array(
+				'tab'    => 'members',
+				'member' => '3',
+			);
+			wp_set_current_user( $editor );
+			$html = $report->render();
+			bwc_same( array( true, 'overview', 0 ), array( $report->can(), $report->current_tab(), $reads ), 'the report, on its first tab; the list isn\'t queried' );
+			bwc_same( false, str_contains( $html, 'Members' ) || str_contains( $html, 'tab=members' ), 'no sign of the tab' );
+
+			wp_set_current_user( $admin );
+			bwc_same( true, str_contains( $report->render(), 'Members' ) && 1 === $reads, 'an administrator sees it' );
+		} finally {
+			$_GET = array();
+			wp_set_current_user( 1 );
+			bwc_test_remove_users( $editor, $admin );
+		}
 	}
 );

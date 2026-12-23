@@ -17,7 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * nothing loads from outside. Series colours are the --bwc-color-chart-1…6
  * tokens. Each chart (but the sparkline and strip, which sit next to their
  * number) is a <figure> with a visible title, a one-sentence summary for
- * screen readers and a "Show the numbers" table.
+ * screen readers and a "Show the numbers" table; `actions_html` (escaped HTML)
+ * goes beside the title, after the legend.
  *
  * Line points sit in the middle of equal slots, so each hover zone (a flex
  * child) lines up with its point without a width written per point.
@@ -56,7 +57,7 @@ final class Chart {
 	/**
 	 * Line or area chart: a value per point, the early estimated part dashed.
 	 *
-	 * @param array<string, mixed> $props title, summary, description, legend, table, height, points (label, value, estimated, tip), y_max, area, x_labels, format.
+	 * @param array<string, mixed> $props title, summary, description, legend, table, height, points (label, value, estimated, tip), y_max, area, x_labels, format, marker (at: percent of the plot's width, label), actions_html.
 	 */
 	public static function line( array $props ): string {
 		if ( ! Html::has( 'Chart', $props, 'title', 'summary' ) ) {
@@ -111,9 +112,15 @@ final class Chart {
 		$labels = array_map( static fn( array $point ): string => (string) ( $point['label'] ?? '' ), $points );
 		$x      = 'ends' === ( $props['x_labels'] ?? 'ends-middle' ) ? array( $labels[0], $labels[ $n - 1 ] ) : array( $labels[0], $labels[ intdiv( $n, 2 ) ], $labels[ $n - 1 ] );
 
+		$marker = self::marker( $props['marker'] ?? null );
+		if ( '' !== $marker ) {
+			// The plot is hidden from screen readers, so the summary says it.
+			$props['summary'] .= ' ' . $props['marker']['label'];
+		}
+
 		$plot = '<div class="bwc-chart__plot" aria-hidden="true">'
 			. self::y_axis( $top, $format )
-			. '<div class="bwc-chart__canvas">' . $svg . '<div class="bwc-chart__hits">' . $hits . '</div></div>'
+			. '<div class="bwc-chart__canvas">' . $svg . $marker . '<div class="bwc-chart__hits">' . $hits . '</div></div>'
 			. '<div class="bwc-chart__axis-x">' . implode( '', array_map( static fn( string $label ): string => '<span>' . esc_html( $label ) . '</span>', $n > 1 ? $x : array( $labels[0] ) ) ) . '</div>'
 			. '</div>';
 
@@ -137,6 +144,27 @@ final class Chart {
 			),
 			$rows
 		);
+	}
+
+	/**
+	 * A vertical dashed line across a line chart, with its label at the top; ''
+	 * for a place that isn't a percentage. Its own SVG, without a viewBox, so
+	 * the text isn't stretched. The label sits on the side with more room.
+	 *
+	 * @param mixed $marker at, label.
+	 */
+	private static function marker( mixed $marker ): string {
+		$at = is_array( $marker ) ? $marker['at'] ?? null : null;
+		if ( ! is_numeric( $at ) || ! ( $at >= 0 && $at <= 100 ) || ! Html::has( 'Chart marker', $marker, 'label' ) ) {
+			return '';
+		}
+
+		$x   = round( (float) $at, 3 ) . '%';
+		$end = $at > 50;
+
+		// The chart runs left to right in every language, so the anchor does too.
+		return '<svg class="bwc-chart__svg" focusable="false"><line class="bwc-chart__marker bwc-chart__marker--dashed" x1="' . $x . '" y1="0" x2="' . $x . '" y2="100%"/>'
+			. '<text class="bwc-chart__marker-label" x="' . $x . '" y="14" dx="' . ( $end ? '-6' : '6' ) . '" text-anchor="' . ( $end ? 'end' : 'start' ) . '" direction="ltr">' . esc_html( (string) $marker['label'] ) . '</text></svg>';
 	}
 
 	/**
@@ -389,6 +417,10 @@ final class Chart {
 		$height  = (string) Html::pick( $props['height'] ?? 'regular', array( 'short', 'regular', 'tall' ), 'regular' );
 		$legend  = empty( $props['legend'] ) ? '' : Legend::markup( array( 'items' => (array) $props['legend'] ) );
 		$numbers = '';
+
+		if ( ! empty( $props['actions_html'] ) ) {
+			$legend = '<div class="bwc-chart__aside">' . $legend . '<div class="bwc-chart__actions">' . $props['actions_html'] . '</div></div>';
+		}
 
 		if ( false !== ( $props['table'] ?? true ) && $rows ) {
 			$columns = array();

@@ -133,6 +133,21 @@
 	color: var(--bwc-color-text-muted);
 }
 
+.bwc-report__profile-pills,
+.bwc-report__profile-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bwc-space-2);
+}
+
+.bwc-report__profile-pills {
+	margin-block-end: var(--bwc-space-3);
+}
+
+.bwc-report__profile-actions {
+	margin-block-start: var(--bwc-space-4);
+}
+
 /* Progress: one bar per item. */
 .bwc-scope .bwc-report__progress {
 	display: flex;
