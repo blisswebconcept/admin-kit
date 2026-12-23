@@ -42,6 +42,9 @@
 	margin: 0 auto;
 	padding-block: var(--bwc-space-6) 48px;
 
+	/* The same gap WordPress leaves on the other side of the page (#wpcontent). */
+	padding-inline-end: 20px;
+
 	& [id] {
 		scroll-margin-block-start: var(--bwc-sticky-offset);
 	}
@@ -164,6 +167,12 @@
 			border-start-end-radius: 0;
 			box-shadow: var(--bwc-shadow-stuck);
 		}
+	}
+}
+
+@media (width < 783px) {
+	.bwc-screen {
+		padding-inline-end: 10px;
 	}
 }
 

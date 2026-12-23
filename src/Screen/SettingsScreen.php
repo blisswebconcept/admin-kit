@@ -8,6 +8,7 @@
 namespace BlissWebConcept\AdminKit\Screen;
 
 use BlissWebConcept\AdminKit\Component\Html;
+use BlissWebConcept\AdminKit\Component\Icon;
 use BlissWebConcept\AdminKit\Component\Notice;
 use BlissWebConcept\AdminKit\Component\Panel;
 use BlissWebConcept\AdminKit\Component\Pill;
@@ -780,7 +781,7 @@ final class SettingsScreen extends BaseScreen {
 		$body = $this->fields_markup( $section, $messages );
 
 		if ( null !== $section['reference'] ) {
-			$body .= '<details class="bwc-advanced bwc-section__reference"><summary class="bwc-advanced__summary">' . esc_html( $section['reference_label'] ) . '</summary><div class="bwc-advanced__body">' . (string) ( $section['reference'] )() . '</div></details>';
+			$body .= '<details class="bwc-advanced bwc-section__reference"><summary class="bwc-advanced__summary">' . self::chevron() . esc_html( $section['reference_label'] ) . '</summary><div class="bwc-advanced__body">' . (string) ( $section['reference'] )() . '</div></details>';
 		}
 
 		if ( null !== $section['render'] ) {
@@ -795,6 +796,18 @@ final class SettingsScreen extends BaseScreen {
 		}
 
 		return $html . '</section>';
+	}
+
+	/**
+	 * The arrow at the start of a fold, as in the reference tables.
+	 */
+	private static function chevron(): string {
+		return '<span class="bwc-advanced__chevron" aria-hidden="true">' . Icon::markup(
+			array(
+				'name' => 'chevron',
+				'size' => 14,
+			)
+		) . '</span>';
 	}
 
 	/**
@@ -823,7 +836,7 @@ final class SettingsScreen extends BaseScreen {
 				$open = $open || isset( $messages['errors'][ $entry['bucket'] . '.' . $entry['field']['id'] ] );
 			}
 
-			$html .= '<details class="bwc-advanced"' . ( $open ? ' open' : '' ) . '><summary class="bwc-advanced__summary">' . esc_html( $this->kit->strings()->get( 'advanced' ) ) . '</summary>'
+			$html .= '<details class="bwc-advanced"' . ( $open ? ' open' : '' ) . '><summary class="bwc-advanced__summary">' . self::chevron() . esc_html( $this->kit->strings()->get( 'advanced' ) ) . '</summary>'
 				. '<div class="bwc-advanced__body">' . $this->runs( $advanced, $messages ) . '</div></details>';
 		}
 

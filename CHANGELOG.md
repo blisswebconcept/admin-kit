@@ -2,6 +2,17 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
+## 0.4.1 (2026-12-23)
+
+Found by moving VELO Core's settings onto the kit. A patch release: fixes only.
+
+- **Screens:** the page keeps a gap on its right side, like the one on its left. It ran to the edge of the window on anything narrower than 1200px.
+- **Picker:** the search box and its list are wide enough for page names, and opening the list no longer moves the page under it: the number found is inside the list.
+- **Checkbox and radio lists:** `columns` works. The list was as narrow as its longest choice, so it never had room for a second one.
+- **Settings:** the "Advanced" fold has the same arrow as the reference tables.
+- **Settings:** the first heading in search results no longer touches its card when the group's first section is hidden.
+- **Wording:** no middle dots. A picker's result reads "Page: /login/", a log's run "Today, Dec 13", a funnel's step "5 (25%)".
+
 ## 0.4.0 (2026-12-13)
 
 Found while checking what VELO Core needs from the kit. A minor release: new options for profile sections; nothing a 0.3 plugin uses changed.

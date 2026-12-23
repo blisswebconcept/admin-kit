@@ -663,7 +663,7 @@ bwc_test(
 		bwc_same( true, str_contains( $html, '<input type="hidden" name="bwc_test_screen[_shown][modules][s1]" value="1">' ), 'switch marker' );
 		bwc_same( true, str_contains( $html, 'class="bwc-section has-switch is-paused"' ) && str_contains( $html, 'Needs S1 to be on.' ), 'paused section and its reason' );
 		bwc_same( true, str_contains( $html, 'Turn on to change its 2 settings.' ), 'off note' );
-		bwc_same( true, str_contains( $html, '<details class="bwc-advanced" open><summary class="bwc-advanced__summary">Advanced</summary>' ), 'advanced fold, open for its error' );
+		bwc_same( true, (bool) preg_match( '~<details class="bwc-advanced" open><summary class="bwc-advanced__summary"><span class="bwc-advanced__chevron" aria-hidden="true"><svg.+?</svg></span>Advanced</summary>~', $html ), 'advanced fold, open for its error' );
 		bwc_same( true, str_contains( $html, 'id="bwc-test-s2-adv"' ) && str_contains( $html, 'Use 1 or more.' ), 'the error is on its field' );
 		bwc_same( true, str_contains( $html, 'data-bwc-search="s1 the first section. group one alpha label n"' ), 'search text' );
 		bwc_same( true, strrpos( $html, 'bwc-section--danger' ) > strrpos( $html, 'section-s3' ), 'danger last' );

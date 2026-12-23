@@ -29,7 +29,7 @@ final class Kit {
 	/**
 	 * Kit version, for the gallery and debug output.
 	 */
-	public const VERSION = '0.4.0';
+	public const VERSION = '0.4.1';
 
 	/**
 	 * Text domain of the kit's own strings.

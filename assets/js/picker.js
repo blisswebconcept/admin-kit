@@ -49,10 +49,13 @@ bwc.behaviour( '[data-bwc-picker]', ( root ) => {
 	}
 	list.setAttribute( 'role', 'listbox' );
 
-	// The box and its list share a wrapper, so the list opens right under the box.
+	// The box and its panel share a wrapper, so the panel opens right under the
+	// box. What was found is said in the panel: the page under it never moves.
+	const panel = make( 'div', { className: 'bwc-picker__panel' } );
+	panel.append( list, status );
 	const box = make( 'div', { className: 'bwc-picker__box' } );
-	box.append( input, list );
-	root.append( chips, box, status );
+	box.append( input, panel );
+	root.append( chips, box );
 
 	let results = [];
 	let active = -1;
@@ -206,6 +209,7 @@ bwc.behaviour( '[data-bwc-picker]', ( root ) => {
 			}
 		} else if ( 'Escape' === event.key && ! list.hidden ) {
 			event.preventDefault();
+			status.textContent = '';
 			close();
 		} else if ( 'Backspace' === event.key && '' === input.value && chosen.length ) {
 			const gone = chosen.pop();

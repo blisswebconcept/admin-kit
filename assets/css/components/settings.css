@@ -85,6 +85,18 @@
 	margin-block-start: 18px;
 }
 
+/* A search can hide a group's first sections, so the gap is under the heading instead. */
+.bwc-settings--side.is-searching {
+	& .bwc-settings__group > .bwc-section {
+		margin-block-start: 0;
+	}
+
+	& .bwc-settings__group-title:not(:has(+ .bwc-settings__group-intro)),
+	& .bwc-settings__group-intro {
+		margin-block-end: 18px;
+	}
+}
+
 .bwc-scope .bwc-settings__empty {
 	margin: 0;
 	border: 1px dashed var(--bwc-color-border-strong);

@@ -129,6 +129,7 @@
 
 .bwc-choices--columns-2,
 .bwc-choices--columns-3 {
+	flex: 1 1 100%; /* The control is a flex row; without this the list is as narrow as its longest word. */
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
 }
 
