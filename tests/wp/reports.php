@@ -7,7 +7,10 @@
  */
 
 use BlissWebConcept\AdminKit\Component\Chart;
+use BlissWebConcept\AdminKit\Component\Html;
 use BlissWebConcept\AdminKit\Kit;
+use BlissWebConcept\AdminKit\Screen\Blocks;
+use BlissWebConcept\AdminKit\Screen\ReportScreen;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -405,5 +408,457 @@ bwc_test(
 		bwc_same( true, str_contains( $html, '<h2 class="bwc-detail__title">Row 3</h2>' ) && ! str_contains( $html, 'bwc-list__toolbar' ), 'the detail instead of the list' );
 		bwc_same( true, str_contains( $html, 'id="bwc-timeline"' ) && (bool) preg_match( '/href="[^"]*member=3[^"]*events=3[^"]*#bwc-timeline"/', $html ), 'the next timeline page keeps the record and the reader\'s place' );
 		$_GET = array();
+	}
+);
+
+/**
+ * Blocks as HTML, with ids counted from one.
+ *
+ * @param array<string, mixed> ...$blocks Blocks.
+ */
+function bwc_test_blocks( array ...$blocks ): string {
+	Html::reset_ids();
+
+	return Blocks::render( $blocks, static fn(): string => '#' );
+}
+
+bwc_test(
+	'blocks: id, foot and actions on every panel, and nothing new without them',
+	static function (): void {
+		bwc_test_kit();
+		$blocks = array(
+			'chart'    => array(
+				'type'    => 'chart',
+				'kind'    => 'line',
+				'title'   => 'Active',
+				'summary' => 'x',
+				'legend'  => array( array( 'label' => 'Recorded' ) ),
+				'points'  => array( array( 'value' => 1 ) ),
+			),
+			'table'    => array(
+				'type'  => 'table',
+				'title' => 'Rows',
+				'empty' => 'None yet.',
+			),
+			'facts'    => array(
+				'type'  => 'facts',
+				'title' => 'Facts',
+				'items' => array( 'A' => 'B' ),
+			),
+			'progress' => array(
+				'type'  => 'progress',
+				'title' => 'Progress',
+				'items' => array( array( 'label' => 'Lessons' ) ),
+			),
+			'profile'  => array(
+				'type' => 'profile',
+				'name' => 'Ama',
+			),
+			'timeline' => array(
+				'type'  => 'timeline',
+				'title' => 'History',
+				'empty' => 'Nothing.',
+			),
+			'notes'    => array(
+				'type'  => 'notes',
+				'title' => 'Notes',
+				'items' => array( array( 'text' => 'One.' ) ),
+			),
+		);
+		$extra  = array(
+			'id'           => 'my "id',
+			'foot'         => 'A <b>foot</b>',
+			'actions_html' => '<a href="#x">Do it</a>',
+		);
+
+		foreach ( $blocks as $name => $block ) {
+			$html = bwc_test_blocks( $block + $extra );
+			bwc_same( 1, preg_match( '/<(?:div|section) class="bwc-card" id="myid"/', $html ), $name . ': the id, sanitized, on the panel' );
+			bwc_same( true, str_contains( $html, '<footer class="bwc-card__foot">A &lt;b&gt;foot&lt;/b&gt;</footer>' ), $name . ': the foot, escaped' );
+			bwc_same( 1, substr_count( $html, '<a href="#x">Do it</a>' ), $name . ': the actions, once' );
+
+			$plain = bwc_test_blocks( $block );
+			bwc_same( 0, preg_match( '/__foot|__actions|__aside|__head"><h3 class="bwc-timeline|profile-pills|class="bwc-card" id=/', $plain ), $name . ': none of it without them' );
+		}
+
+		$in_head = static fn( string $name ): string => bwc_test_blocks( $blocks[ $name ] + $extra );
+		bwc_same( true, str_contains( $in_head( 'facts' ), '</div><div class="bwc-card__actions"><a href="#x">Do it</a></div></header>' ), 'beside a card\'s title' );
+		bwc_same( true, str_contains( $in_head( 'chart' ), 'Recorded</li></ul><div class="bwc-chart__actions"><a href="#x">Do it</a></div></div></figcaption>' ), 'beside a chart\'s title, after the legend' );
+		bwc_same( true, str_contains( $in_head( 'timeline' ), 'History</h3><div class="bwc-timeline__actions"><a href="#x">Do it</a></div></div>' ), 'beside a timeline\'s title' );
+		bwc_same( true, str_contains( $in_head( 'timeline' ), 'id="bwc-timeline"' ), 'whose own anchor stays' );
+	}
+);
+
+bwc_test(
+	'blocks: row states, an empty table, facts as HTML, titled notes, a profile\'s pills and buttons, card lines, half sections',
+	static function (): void {
+		bwc_test_kit();
+
+		$table = array(
+			'type'        => 'table',
+			'title'       => 'Rows',
+			'description' => 'Under the title.',
+			'foot'        => 'Under the table.',
+			'empty'       => 'None yet.',
+			'fields'      => array(
+				array(
+					'id'    => 'n',
+					'label' => 'N',
+				),
+			),
+		);
+		$html  = bwc_test_blocks(
+			array(
+				'items' => array(
+					array(
+						'n'      => 'a',
+						'_state' => 'current',
+					),
+					array(
+						'n'      => 'b',
+						'_state' => 'quiet',
+					),
+					array(
+						'n'      => 'c',
+						'_state' => '"><script>',
+					),
+				),
+			) + $table
+		);
+		bwc_same( true, str_contains( $html, '<tr class="bwc-table__row is-current"><td>a</td>' ) && str_contains( $html, '<tr class="bwc-table__row is-quiet"><td>b</td>' ) && str_contains( $html, '<tr class="bwc-table__row"><td>c</td>' ), 'two states, anything else none' );
+		$html = bwc_test_blocks( $table );
+		bwc_same( true, str_contains( $html, 'Under the title.' ) && str_contains( $html, 'None yet.' ) && str_contains( $html, 'Under the table.' ), 'an empty table keeps its description and foot' );
+
+		$html = bwc_test_blocks(
+			array(
+				'type'  => 'facts',
+				'items' => array(
+					array(
+						'term'       => 'Coupon',
+						'value_html' => '<a href="#c">VELO50</a>',
+					),
+					array(
+						'term'  => 'Name',
+						'value' => '<b>Ama</b>',
+					),
+				),
+			)
+		);
+		bwc_same( true, str_contains( $html, '<dd class="bwc-facts__value"><a href="#c">VELO50</a></dd>' ) && str_contains( $html, '&lt;b&gt;Ama&lt;/b&gt;' ), 'value_html as it is, value escaped' );
+
+		$notes = array(
+			'type'        => 'notes',
+			'title'       => 'Worth a <i>look</i>',
+			'description' => 'Checked today.',
+			'empty'       => 'All fine.',
+		);
+		$html  = bwc_test_blocks(
+			array(
+				'items' => array(
+					array(
+						'title' => 'Stuck <i>now</i>.',
+						'text'  => '4 members.',
+					),
+				),
+			) + $notes
+		);
+		bwc_same( true, str_contains( $html, 'Worth a &lt;i&gt;look&lt;/i&gt;</h3><p class="bwc-card__subtitle">Checked today.</p>' ) && str_contains( $html, '<strong class="bwc-notice__title">Stuck &lt;i&gt;now&lt;/i&gt;.</strong> 4 members.' ) && ! str_contains( $html, 'All fine.' ), 'notes in a titled panel, each with a title' );
+		bwc_same( true, str_contains( bwc_test_blocks( $notes ), 'All fine.' ), 'the title and "empty" when there are none' );
+		bwc_same( '', bwc_test_blocks( array( 'title' => '' ) + $notes ), 'no title, no notes: nothing' );
+
+		$html = bwc_test_blocks(
+			array(
+				'type'         => 'profile',
+				'name'         => 'Ama',
+				'line'         => 'Since May',
+				'pills'        => array(
+					array(
+						'text' => 'Stuck <b>',
+						'tone' => 'warning',
+					),
+					'not a pill',
+				),
+				'actions_html' => '<a href="#x">Write</a>',
+			)
+		);
+		bwc_same( true, str_contains( $html, 'Since May</p><div class="bwc-report__profile-pills"><span class="bwc-pill bwc-pill--warning">Stuck &lt;b&gt;</span></div><div class="bwc-report__profile-actions"><a href="#x">Write</a></div>' ), 'pills under the line, then the buttons' );
+
+		$html = bwc_test_blocks(
+			array(
+				'type'  => 'cards',
+				'items' => array(
+					array(
+						'title' => 'One',
+						'meta'  => array( '5 members', '', '<b>60%</b>' ),
+					),
+					array(
+						'title' => 'Two',
+						'meta'  => 'A line',
+					),
+				),
+			)
+		);
+		bwc_same( true, str_contains( $html, 'One</span><span class="bwc-report__card-meta">5 members</span><span class="bwc-report__card-meta">&lt;b&gt;60%&lt;/b&gt;</span></span>' ) && str_contains( $html, 'Two</span><span class="bwc-report__card-meta">A line</span></span>' ), 'a card\'s lines' );
+
+		$section = array(
+			'type'   => 'section',
+			'half'   => true,
+			'title'  => 'S',
+			'blocks' => array(
+				array(
+					'type' => 'html',
+					'html' => 'x',
+				),
+			),
+		);
+		$one     = '<section class="bwc-report__section"><h2 class="bwc-report__section-title">S</h2>x</section>';
+		bwc_same( '<div class="bwc-report__row">' . $one . $one . '</div>', bwc_test_blocks( $section, $section ), 'two half sections share a row' );
+	}
+);
+
+bwc_test(
+	'charts: a marker on a line chart, drawn at a percentage and said in the summary',
+	static function (): void {
+		bwc_test_kit();
+		$line = static fn( mixed $marker ): string => Chart::line(
+			array(
+				'title'   => 'Still watching',
+				'summary' => 'Half finished.',
+				'points'  => array( array( 'value' => 1 ), array( 'value' => 2 ) ),
+				'marker'  => $marker,
+			)
+		);
+		$at   = static fn( mixed $where ): string => $line(
+			array(
+				'at'    => $where,
+				'label' => 'Unlock point (80%)',
+			)
+		);
+
+		$html = $at( 80 );
+		bwc_same( true, str_contains( $html, '<line class="bwc-chart__marker bwc-chart__marker--dashed" x1="80%" y1="0" x2="80%" y2="100%"/>' ), 'a vertical line' );
+		bwc_same( true, str_contains( $html, 'x="80%" y="14" dx="-6" text-anchor="end" direction="ltr">Unlock point (80%)</text>' ), 'its label on the side with more room' );
+		bwc_same( true, str_contains( $html, '>Half finished. Unlock point (80%)</p>' ), 'and in the summary, for screen readers' );
+		bwc_same( false, str_contains( $html, 'style=' ), 'no inline style' );
+		bwc_same( true, str_contains( $at( 0 ), 'x="0%" y="14" dx="6" text-anchor="start"' ) && str_contains( $at( '100' ), 'x="100%" y="14" dx="-6" text-anchor="end"' ), 'inside the plot at both edges' );
+
+		foreach ( array( -5, 500, 'abc', '80"><script>', NAN, null, array( 80 ), true ) as $bad ) {
+			$html = $at( $bad );
+			bwc_same( false, str_contains( $html, 'bwc-chart__marker' ) || str_contains( $html, 'Unlock point' ), 'ignored: ' . wp_json_encode( is_float( $bad ) ? 'NAN' : $bad ) );
+		}
+		bwc_same( false, str_contains( $line( 'abc' ), 'bwc-chart__marker' ), 'a marker that isn\'t one' );
+
+		$html = $line(
+			array(
+				'at'    => 50,
+				'label' => '"><script>x</script>',
+			)
+		);
+		bwc_same( array( false, 2 ), array( str_contains( $html, '<script' ), substr_count( $html, '&lt;script&gt;' ) ), 'the label escaped in both places' );
+	}
+);
+
+/**
+ * A report with two tabs that have URL parameters of their own.
+ *
+ * @param array<string, mixed> $seen What the callbacks got, by reference.
+ */
+function bwc_test_params_report( array &$seen ): ReportScreen {
+	$kit    = Kit::instance();
+	$blocks = static function ( string $tab ) use ( &$seen ): callable {
+		return static function ( array $view ) use ( &$seen, $tab ): array {
+			$seen[ $tab ] = $view['params'];
+			return array();
+		};
+	};
+
+	return $kit->report_screen(
+		array(
+			'id'      => 'insights',
+			'label'   => 'Insights',
+			'title'   => 'Insights',
+			'persist' => array( 'team' ),
+			'tabs'    => array(
+				'overview' => array(
+					'label'  => 'Overview',
+					'blocks' => $blocks( 'overview' ),
+				),
+				'coupons'  => array(
+					'label'   => 'Coupons',
+					'params'  => array(
+						'coupon' => 'text',
+						'group'  => 'key',
+						'lesson' => 'int',
+					),
+					'filters' => array(
+						array(
+							'id'       => 'segment',
+							'label'    => 'Segment',
+							'type'     => 'enum',
+							'elements' => static function () use ( &$seen ): array {
+								$seen['read'] = ( $seen['read'] ?? 0 ) + 1;
+								return array( 'stuck' => 'Stuck' );
+							},
+							'filterBy' => array( 'operators' => array( 'is' ) ),
+						),
+						array(
+							'id'       => 'plan',
+							'label'    => 'Plan',
+							'type'     => 'enum',
+							'elements' => array( 'pro' => 'Pro' ),
+							'filterBy' => array(
+								'operators' => array( 'is' ),
+								'control'   => 'chips',
+							),
+						),
+					),
+					'blocks'  => $blocks( 'coupons' ),
+					'detail'  => $kit->detail_screen(
+						array(
+							'param' => 'member',
+							'load'  => static fn(): ?array => null,
+						)
+					),
+					'export'  => array(
+						'rows' => static function ( array $view ) use ( &$seen ): never {
+							$seen['export'] = $view;
+							throw new RuntimeException( 'Enough.' ); // The download would end the request.
+						},
+					),
+				),
+				'lessons'  => array(
+					'label'  => 'Lessons',
+					'params' => array(
+						'lesson' => 'text',
+						'video'  => 'key',
+					),
+					'blocks' => $blocks( 'lessons' ),
+				),
+			),
+		)
+	);
+}
+
+bwc_test(
+	'report tab params: read by type, only the tab\'s own, carried by its links, form and export',
+	static function (): void {
+		$kit = bwc_test_kit();
+		wp_set_current_user( 1 );
+		$seen   = array();
+		$report = bwc_test_params_report( $seen );
+		$query  = static function ( string $url ): array {
+			parse_str( (string) wp_parse_url( html_entity_decode( $url ), PHP_URL_QUERY ), $args );
+			return $args;
+		};
+
+		$_GET = array(
+			'team'   => '1',
+			'coupon' => 'VELO 50',
+		);
+		$html = $report->render();
+		bwc_same( array( 'overview' => array() ), $seen, 'a tab without params has none; another tab\'s filter options aren\'t read' );
+		bwc_same( false, str_contains( $html, 'coupon=' ), 'nor are another tab\'s params carried' );
+
+		$_GET += array(
+			'tab'    => 'coupons',
+			'group'  => 'Up_1!',
+			'video'  => 'intro',
+			'lesson' => array( '3' ),
+		);
+		$html  = $report->render();
+		$want  = array(
+			'coupon' => 'VELO 50',
+			'group'  => 'up_1',
+			'lesson' => 0,
+		);
+		bwc_same( array( $want, 1 ), array( $seen['coupons'], $seen['read'] ), 'every declared name, by its type; not another tab\'s; options read once' );
+
+		$args = $query( $report->link( $report->view( 'coupons' ) ) );
+		bwc_same(
+			array(
+				'team'   => '1',
+				'coupon' => 'VELO 50',
+				'group'  => 'up_1',
+				'tab'    => 'coupons',
+			),
+			$args,
+			'a link carries those with a value'
+		);
+		$args = $query(
+			$report->link(
+				$report->view( 'coupons' ),
+				array(
+					'coupon' => null,
+					'lesson' => 4,
+				)
+			)
+		);
+		bwc_same( array( false, '4' ), array( isset( $args['coupon'] ), $args['lesson'] ), 'changes override; null drops' );
+		bwc_same( true, str_contains( $html, '<input type="hidden" name="coupon" value="VELO 50">' ) && str_contains( $html, '<input type="hidden" name="group" value="up_1">' ) && ! str_contains( $html, 'name="lesson"' ), 'the filter form carries them too' );
+		preg_match_all( '/<a class="bwc-nav__item[^"]*" href="([^"]*)"/', $html, $tabs );
+		bwc_same( false, str_contains( implode( ' ', $tabs[1] ), 'coupon=' ), 'links to the tabs don\'t' );
+		preg_match( '/href="([^"]*filters%5Bplan%5D=pro[^"]*)"/', $html, $chip );
+		bwc_same( 'VELO 50', $query( $chip[1] )['coupon'], 'a chip does' );
+
+		preg_match( '/href="([^"]*bwc_test_bwc_export_insights[^"]*)"/', $html, $export );
+		$args = $query( $export[1] );
+		bwc_same( array( 'VELO 50', 'up_1', 'coupons', '1' ), array( $args['coupon'], $args['group'], $args['tab'], $args['team'] ), 'so does the export link' );
+		$args['_wpnonce'] = wp_create_nonce( 'bwc_test_bwc_export_insights' );
+		bwc_throws( static fn() => $kit->actions()->dispatch( 'export_insights', $args ), 'the export ran' );
+		bwc_same( array( $want, array( 'team' => '1' ) ), array( $seen['export']['params'], $seen['export']['persist'] ), 'which sees the same view' );
+		bwc_throws( static fn() => $kit->actions()->dispatch( 'export_insights', array( 'lesson' => '12abc' ) + $args ), 'the export ran again' );
+		bwc_same( 12, $seen['export']['params']['lesson'], 'by the tab\'s own type, though another tab calls it text' );
+
+		$_GET['member'] = '9';
+		$_GET['lesson'] = '7';
+		preg_match( '/<a class="bwc-detail__back" href="([^"]*)">/', $report->render(), $back );
+		$args = $query( $back[1] );
+		bwc_same( array( 'VELO 50', '7', false ), array( $args['coupon'], $args['lesson'], isset( $args['member'] ) ), 'a record\'s back link keeps them' );
+
+		$_GET = array(
+			'tab'    => 'coupons',
+			'coupon' => '"><script>alert(1)</script>',
+			'group'  => '"><script>',
+			'lesson' => '1 OR 1=1',
+		);
+		$html = $report->render();
+		bwc_same( array( '">', 'script', 1 ), array_values( $seen['coupons'] ), 'hostile values, cleaned' );
+		bwc_same( false, str_contains( $html, '<script' ) || str_contains( $html, 'value="">' ), 'and escaped' );
+
+		$_GET = array();
+		remove_all_actions( 'admin_post_bwc_test_bwc_export_insights' );
+	}
+);
+
+bwc_test(
+	'report tab params: a name the kit uses, or a type it doesn\'t have, is refused with a message',
+	static function (): void {
+		$kit    = bwc_test_kit();
+		$wrong  = 0;
+		$count  = static function () use ( &$wrong ): void {
+			++$wrong;
+		};
+		$params = array_fill_keys( array( 'page', 'tab', 'search', 'filters', 'orderby', 'order', 'paged', 'per_page', 'view', 'action', '_wpnonce', 'team', 'Bad Name', '' ), 'text' ) + array(
+			0       => 'text',
+			'list'  => 'array',
+			'none'  => null,
+			'group' => 'key',
+		);
+
+		add_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+		add_action( 'doing_it_wrong_run', $count );
+		try {
+			$report = $kit->report_screen(
+				array(
+					'id'      => 'insights',
+					'persist' => array( 'team' ),
+					'tabs'    => array( 'one' => array( 'params' => $params ) ),
+				)
+			);
+		} finally {
+			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+			remove_action( 'doing_it_wrong_run', $count );
+		}
+		bwc_same( array( 17, array( 'group' => '' ) ), array( $wrong, $report->view( 'one', array() )['params'] ), 'each one named; only the good one kept' );
 	}
 );

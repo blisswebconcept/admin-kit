@@ -29,7 +29,7 @@ final class Kit {
 	/**
 	 * Kit version, for the gallery and debug output.
 	 */
-	public const VERSION = '0.4.1';
+	public const VERSION = '0.5.0';
 
 	/**
 	 * Text domain of the kit's own strings.
@@ -527,7 +527,7 @@ final class Kit {
 
 	/**
 	 * A report screen: tabs of tiles, charts, tables and notes, described as
-	 * blocks.
+	 * blocks. A tab can also be a list screen (list_screen()).
 	 *
 	 * @param array<string, mixed> $config id, label, title, intro, tabs, persist, data, header_actions, capability.
 	 */

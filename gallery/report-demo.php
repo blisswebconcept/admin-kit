@@ -10,6 +10,8 @@ namespace BWCGallery;
 
 use BWCGallery\Vendor\BlissWebConcept\AdminKit\Component\Chart;
 use BWCGallery\Vendor\BlissWebConcept\AdminKit\Kit;
+use BWCGallery\Vendor\BlissWebConcept\AdminKit\Screen\DetailScreen;
+use BWCGallery\Vendor\BlissWebConcept\AdminKit\Screen\ListScreen;
 use BWCGallery\Vendor\BlissWebConcept\AdminKit\Screen\ReportScreen;
 
 defined( 'ABSPATH' ) || exit;
@@ -105,59 +107,11 @@ function register_report_demo( Kit $kit ): ReportScreen {
 					'label'  => __( 'Overview', 'bwc-gallery' ),
 					'blocks' => __NAMESPACE__ . '\\report_demo_overview',
 				),
-				'members'  => array(
-					'label'   => __( 'Members', 'bwc-gallery' ),
-					'filters' => array(
-						array(
-							'id'       => 'segment',
-							'label'    => __( 'Segment', 'bwc-gallery' ),
-							'type'     => 'enum',
-							'elements' => array(
-								'active' => __( 'Active', 'bwc-gallery' ),
-								'stuck'  => __( 'Stuck', 'bwc-gallery' ),
-								'new'    => __( 'New', 'bwc-gallery' ),
-								'quiet'  => __( 'Quiet', 'bwc-gallery' ),
-							),
-							'filterBy' => array(
-								'operators' => array( 'is' ),
-								'control'   => 'chips',
-							),
-						),
-						array(
-							'id'       => 'coupon',
-							'label'    => __( 'Coupon', 'bwc-gallery' ),
-							'type'     => 'enum',
-							'elements' => $coupons,
-							'filterBy' => array(
-								'operators' => array( 'is' ),
-								'control'   => 'select',
-							),
-						),
-					),
-					'blocks'  => __NAMESPACE__ . '\\report_demo_members_blocks',
-					'export'  => array(
-						'fields'   => array(
-							array(
-								'id'    => 'name',
-								'label' => __( 'Member', 'bwc-gallery' ),
-							),
-							array(
-								'id'    => 'email',
-								'label' => __( 'Email', 'bwc-gallery' ),
-							),
-							array(
-								'id'    => 'coupon',
-								'label' => __( 'Coupon', 'bwc-gallery' ),
-							),
-							array(
-								'id'    => 'progress',
-								'label' => __( 'Progress (%)', 'bwc-gallery' ),
-							),
-						),
-						'rows'     => static fn( array $view ): array => report_demo_filter( $view ),
-						'filename' => static fn(): string => 'gallery-members-' . wp_date( 'Y-m-d' ),
-					),
-					'detail'  => $member,
+				'members'  => report_demo_members_list( $kit, $member, $coupons ),
+				'coupons'  => array(
+					'label'  => __( 'Coupons', 'bwc-gallery' ),
+					'params' => array( 'coupon' => 'key' ),
+					'blocks' => __NAMESPACE__ . '\\report_demo_coupons_blocks',
 				),
 			),
 		)
@@ -165,7 +119,128 @@ function register_report_demo( Kit $kit ): ReportScreen {
 }
 
 /**
- * The members a view asks for: team accounts only when shown, then the filters.
+ * The Members tab: a list screen, on the report's page. Its search, filters,
+ * sorting, pages, export and member view all keep the report's team switch.
+ *
+ * @param Kit                   $kit     The kit.
+ * @param DetailScreen          $member  The member view.
+ * @param array<string, string> $coupons Coupon names.
+ */
+function report_demo_members_list( Kit $kit, DetailScreen $member, array $coupons ): ListScreen {
+	return $kit->list_screen(
+		array(
+			'id'       => 'report-members',
+			'label'    => __( 'Members', 'bwc-gallery' ),
+			'fields'   => array(
+				array(
+					'id'            => 'name',
+					'label'         => __( 'Member', 'bwc-gallery' ),
+					'enableSorting' => true,
+					'render'        => static function ( array $row ): string {
+						$report = settings_demo_shell()->screens()['report'];
+						$url    = $report->link( $report->view( 'members' ), array( 'member' => (string) $row['id'] ) );
+						return '<a class="bwc-table__primary" href="' . esc_url( $url ) . '">' . esc_html( (string) $row['name'] ) . '</a>';
+					},
+				),
+				array(
+					'id'     => 'email',
+					'label'  => __( 'Email', 'bwc-gallery' ),
+					'column' => false,
+					'csv'    => true,
+				),
+				array(
+					'id'       => 'segment',
+					'label'    => __( 'Segment', 'bwc-gallery' ),
+					'type'     => 'enum',
+					'elements' => array(
+						'active' => __( 'Active', 'bwc-gallery' ),
+						'stuck'  => __( 'Stuck', 'bwc-gallery' ),
+						'new'    => __( 'New', 'bwc-gallery' ),
+						'quiet'  => __( 'Quiet', 'bwc-gallery' ),
+					),
+					'filterBy' => array(
+						'operators' => array( 'is' ),
+						'control'   => 'chips',
+					),
+				),
+				array(
+					'id'       => 'coupon',
+					'label'    => __( 'Coupon', 'bwc-gallery' ),
+					'type'     => 'enum',
+					'elements' => $coupons,
+					'filterBy' => array(
+						'operators' => array( 'is' ),
+						'control'   => 'select',
+					),
+				),
+				array(
+					'id'     => 'weeks',
+					'label'  => __( 'Last 12 weeks', 'bwc-gallery' ),
+					'csv'    => false,
+					'render' => static fn( array $row ): string => Chart::spark(
+						array(
+							'points' => $row['weeks'],
+							/* translators: %s: member name. */
+							'label'  => sprintf( __( 'Activity of %s over the last 12 weeks', 'bwc-gallery' ), $row['name'] ),
+						)
+					),
+				),
+				array(
+					'id'            => 'progress',
+					'label'         => __( 'Progress', 'bwc-gallery' ),
+					'type'          => 'integer',
+					'enableSorting' => true,
+					'render'        => static fn( array $row ): string => esc_html( (int) $row['progress'] . '%' ),
+				),
+				array(
+					'id'            => 'last_seen',
+					'label'         => __( 'Last seen', 'bwc-gallery' ),
+					'type'          => 'date',
+					'enableSorting' => true,
+				),
+			),
+			'view'     => array(
+				'sort'    => array(
+					'field'     => 'last_seen',
+					'direction' => 'desc',
+				),
+				'perPage' => 10,
+			),
+			'per_page' => array( 10, 20, 50 ),
+			'search'   => array( 'label' => __( 'Search members', 'bwc-gallery' ) ),
+			'query'    => __NAMESPACE__ . '\\report_demo_members_query',
+			'empty'    => array( 'nomatch' => __( 'No members match these filters.', 'bwc-gallery' ) ),
+			'note'     => static fn( array $view ): string => empty( $view['persist']['team'] ) ? __( 'Team accounts are left out.', 'bwc-gallery' ) : __( 'Team accounts are included.', 'bwc-gallery' ),
+			'export'   => array( 'filename' => static fn(): string => 'gallery-members-' . wp_date( 'Y-m-d' ) ),
+			'detail'   => $member,
+		)
+	);
+}
+
+/**
+ * A page of the members a view asks for, with a count per segment.
+ *
+ * @param array<string, mixed> $view The view.
+ * @return array{items: list<array<string, mixed>>, total: int, counts: array<string, array<string, int>>}
+ */
+function report_demo_members_query( array $view ): array {
+	$found = report_demo_filter( $view );
+	$all   = report_demo_filter( array( 'filters' => array_filter( $view['filters'], static fn( array $filter ): bool => 'segment' !== $filter['field'] ) ) + $view );
+
+	if ( '' !== $view['sort']['field'] ) {
+		usort( $found, static fn( array $a, array $b ): int => ( 'asc' === $view['sort']['direction'] ? 1 : -1 ) * ( $a[ $view['sort']['field'] ] <=> $b[ $view['sort']['field'] ] ) );
+	}
+
+	return array(
+		'items'  => array_slice( $found, ( $view['page'] - 1 ) * $view['perPage'], $view['perPage'] ),
+		'total'  => count( $found ),
+		'counts' => array( 'segment' => array( '' => count( $all ) ) + array_count_values( array_column( $all, 'segment' ) ) ),
+	);
+}
+
+/**
+ * The members a view asks for: team accounts only when shown, then the search
+ * and the filters.
  *
  * @param array<string, mixed> $view The view.
  * @return list<array<string, mixed>>
@@ -178,6 +253,9 @@ function report_demo_filter( array $view ): array {
 			report_demo_members(),
 			static function ( array $row ) use ( $view, $team ): bool {
 				if ( $row['team'] && ! $team ) {
+					return false;
+				}
+				if ( '' !== $view['search'] && false === stripos( $row['name'] . ' ' . $row['email'], $view['search'] ) ) {
 					return false;
 				}
 				foreach ( $view['filters'] as $filter ) {
@@ -233,6 +311,8 @@ function report_demo_overview( array $view ): array {
 	$today = end( $days );
 	$most  = max( array_column( $days, 'value' ) );
 
+	$members_url = admin_url( 'admin.php?page=bwc-gallery-settings-report&tab=members' );
+
 	return array(
 		array(
 			'type'  => 'tiles',
@@ -261,6 +341,13 @@ function report_demo_overview( array $view ): array {
 		array(
 			'type'          => 'chart',
 			'kind'          => 'area',
+			'id'            => 'active-members',
+			'foot'          => __( 'A member is active on a day they open a lesson, play a video or send a quiz.', 'bwc-gallery' ),
+			'actions_html'  => '<a class="bwc-button bwc-button--outline bwc-button--small" href="' . esc_url( $members_url ) . '"><span class="bwc-button__label">' . esc_html__( 'See the members', 'bwc-gallery' ) . '</span></a>',
+			'marker'        => array(
+				'at'    => 80,
+				'label' => __( 'New lessons added', 'bwc-gallery' ),
+			),
 			'title'         => __( 'Members active each day', 'bwc-gallery' ),
 			'description'   => __( 'The last 30 days. Hover a day for the count.', 'bwc-gallery' ),
 			/* translators: 1: members active today, 2: most in a day. */
@@ -396,14 +483,18 @@ function report_demo_overview( array $view ): array {
 			),
 		),
 		array(
-			'type'  => 'notes',
-			'items' => array(
+			'type'        => 'notes',
+			'title'       => __( 'Worth a look', 'bwc-gallery' ),
+			'description' => __( 'Checked each time the data is read.', 'bwc-gallery' ),
+			'empty'       => __( 'Nothing needs your attention.', 'bwc-gallery' ),
+			'items'       => array(
 				array(
-					'tone' => 'warning',
-					'text' => __( '4 members haven\'t opened a lesson in two weeks.', 'bwc-gallery' ),
-					'link' => array(
+					'tone'  => 'warning',
+					'title' => __( 'Members stuck.', 'bwc-gallery' ),
+					'text'  => __( '4 members haven\'t opened a lesson in two weeks.', 'bwc-gallery' ),
+					'link'  => array(
 						'label' => __( 'See them', 'bwc-gallery' ),
-						'url'   => admin_url( 'admin.php?page=bwc-gallery-settings-report&tab=members&filters%5Bsegment%5D=stuck' ),
+						'url'   => $members_url . '&filters%5Bsegment%5D=stuck',
 					),
 				),
 			),
@@ -415,70 +506,104 @@ function report_demo_overview( array $view ): array {
 				__( 'Counted from', 'bwc-gallery' )  => __( 'Lessons opened, videos played, quizzes sent', 'bwc-gallery' ),
 				__( 'Team accounts', 'bwc-gallery' ) => __( 'Left out unless you show them', 'bwc-gallery' ),
 				__( 'Updated', 'bwc-gallery' )       => __( 'Every 10 minutes, or when you refresh', 'bwc-gallery' ),
+				array(
+					'term'       => __( 'Chart', 'bwc-gallery' ),
+					'value_html' => '<a href="#active-members">' . esc_html__( 'Members active each day', 'bwc-gallery' ) . '</a>',
+				),
 			),
 		),
 	);
 }
 
 /**
- * The Members tab: a table with sparklines, the cards for each coupon.
+ * The Coupons tab: a card per coupon, and the chosen one's members and facts.
+ * Its `coupon` parameter says which.
  *
  * @param array<string, mixed> $view The view.
  * @return list<array<string, mixed>>
  */
-function report_demo_members_blocks( array $view ): array {
+function report_demo_coupons_blocks( array $view ): array {
 	$screen  = settings_demo_shell()->screens()['report'];
-	$members = report_demo_filter( $view );
+	$names   = array(
+		'velo50' => 'VELO50',
+		'launch' => 'LAUNCH',
+		'friend' => 'FRIEND',
+	);
+	$chosen  = isset( $names[ $view['params']['coupon'] ] ) ? $view['params']['coupon'] : 'velo50';
+	$members = array_filter( report_demo_filter( $view ), static fn( array $row ): bool => isset( $names[ $row['coupon'] ] ) );
+	$cards   = array();
+	$rows    = array();
+
+	foreach ( $names as $coupon => $name ) {
+		$used    = array_filter( $members, static fn( array $row ): bool => $row['coupon'] === $coupon );
+		$average = $used ? (int) round( array_sum( array_column( $used, 'progress' ) ) / count( $used ) ) : 0;
+		$cards[] = array(
+			'title'   => $name,
+			'meta'    => array(
+				/* translators: %d: members. */
+				sprintf( _n( '%d member', '%d members', count( $used ), 'bwc-gallery' ), count( $used ) ),
+				/* translators: %d: percentage. */
+				sprintf( __( '%d%% average progress', 'bwc-gallery' ), $average ),
+			),
+			'url'     => $screen->link( $view, array( 'coupon' => $coupon ) ),
+			'current' => $coupon === $chosen,
+		);
+		$rows[]  = array(
+			'coupon'   => $name,
+			'members'  => count( $used ),
+			'progress' => $average,
+			'_state'   => $coupon === $chosen ? 'current' : '',
+		);
+	}
 
 	return array(
 		array(
-			'type'        => 'table',
-			'title'       => __( 'Members', 'bwc-gallery' ),
-			/* translators: %d: members shown. */
-			'description' => sprintf( _n( '%d member', '%d members', count( $members ), 'bwc-gallery' ), count( $members ) ),
-			'empty'       => __( 'No members match these filters.', 'bwc-gallery' ),
-			'fields'      => array(
+			'type'  => 'cards',
+			'title' => __( 'Coupons', 'bwc-gallery' ),
+			'items' => $cards,
+		),
+		array(
+			'type'   => 'section',
+			'half'   => true,
+			'title'  => __( 'Side by side', 'bwc-gallery' ),
+			'blocks' => array(
 				array(
-					'id'     => 'name',
-					'label'  => __( 'Member', 'bwc-gallery' ),
-					'render' => static fn( array $row ): string => '<a class="bwc-table__primary" href="' . esc_url( $screen->link( $view, array( 'member' => (string) $row['id'] ) ) ) . '">' . esc_html( (string) $row['name'] ) . '</a>',
-				),
-				array(
-					'id'       => 'coupon',
-					'label'    => __( 'Coupon', 'bwc-gallery' ),
-					'type'     => 'enum',
-					'elements' => array(
-						'velo50' => 'VELO50',
-						'launch' => 'LAUNCH',
-						'friend' => 'FRIEND',
-						'none'   => '—',
-					),
-				),
-				array(
-					'id'     => 'weeks',
-					'label'  => __( 'Last 12 weeks', 'bwc-gallery' ),
-					'render' => static fn( array $row ): string => Chart::spark(
+					'type'      => 'table',
+					'title'     => __( 'Every coupon', 'bwc-gallery' ),
+					'foot'      => __( 'The chosen coupon is highlighted.', 'bwc-gallery' ),
+					'min_width' => 'none',
+					'fields'    => array(
 						array(
-							'points' => $row['weeks'],
-							/* translators: %s: member name. */
-							'label'  => sprintf( __( 'Activity of %s over the last 12 weeks', 'bwc-gallery' ), $row['name'] ),
-						)
+							'id'    => 'coupon',
+							'label' => __( 'Coupon', 'bwc-gallery' ),
+						),
+						array(
+							'id'    => 'members',
+							'label' => __( 'Members', 'bwc-gallery' ),
+							'type'  => 'integer',
+						),
+						array(
+							'id'    => 'progress',
+							'label' => __( 'Average progress (%)', 'bwc-gallery' ),
+							'type'  => 'integer',
+						),
 					),
-				),
-				array(
-					'id'     => 'progress',
-					'label'  => __( 'Progress', 'bwc-gallery' ),
-					'type'   => 'integer',
-					'render' => static fn( array $row ): string => esc_html( (int) $row['progress'] . '%' ),
-					'align'  => 'end',
-				),
-				array(
-					'id'    => 'last_seen',
-					'label' => __( 'Last seen', 'bwc-gallery' ),
-					'type'  => 'date',
+					'items'     => $rows,
 				),
 			),
-			'items'       => $members,
+		),
+		array(
+			'type'   => 'section',
+			'half'   => true,
+			'title'  => $names[ $chosen ],
+			'blocks' => array(
+				array(
+					'type'  => 'notes',
+					'title' => __( 'Problems', 'bwc-gallery' ),
+					'empty' => __( 'No problems with this coupon.', 'bwc-gallery' ),
+					'items' => array(),
+				),
+			),
 		),
 	);
 }
@@ -522,16 +647,23 @@ function report_demo_member_blocks( array $row, array $view ): array { // phpcs:
 
 	return array(
 		array(
-			'type'   => 'profile',
-			'avatar' => (string) $row['name'],
+			'type'         => 'profile',
+			'avatar'       => (string) $row['name'],
 			/* translators: %s: date. */
-			'line'   => sprintf( __( 'Member since %s', 'bwc-gallery' ), wp_date( (string) get_option( 'date_format' ), time() - 90 * DAY_IN_SECONDS ) ),
-			'facts'  => array(
+			'line'         => sprintf( __( 'Member since %s', 'bwc-gallery' ), wp_date( (string) get_option( 'date_format' ), time() - 90 * DAY_IN_SECONDS ) ),
+			'pills'        => array(
+				array(
+					'text' => ucfirst( (string) $row['segment'] ),
+					'tone' => 'stuck' === $row['segment'] ? 'warning' : 'success',
+				),
+			),
+			'facts'        => array(
 				__( 'Email', 'bwc-gallery' )     => (string) $row['email'],
 				__( 'Coupon', 'bwc-gallery' )    => strtoupper( (string) $row['coupon'] ),
 				/* translators: %s: time ago. */
 				__( 'Last seen', 'bwc-gallery' ) => sprintf( __( '%s ago', 'bwc-gallery' ), human_time_diff( (int) $row['last_seen'] ) ),
 			),
+			'actions_html' => '<a class="bwc-button bwc-button--secondary" href="' . esc_url( 'mailto:' . $row['email'] ) . '"><span class="bwc-button__label">' . esc_html__( 'Send an email', 'bwc-gallery' ) . '</span></a>',
 		),
 		array(
 			'type'  => 'progress',

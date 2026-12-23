@@ -9,6 +9,21 @@
 	font-weight: var(--bwc-font-weight-strong);
 }
 
+.bwc-timeline__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0 var(--bwc-space-4);
+}
+
+.bwc-timeline__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bwc-space-2);
+	margin-block-end: var(--bwc-space-3);
+}
+
 .bwc-timeline__list,
 .bwc-timeline__events {
 	margin: 0;

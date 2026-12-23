@@ -83,6 +83,9 @@ final class Actions {
 			$input[ (string) $key ] = (string) $type;
 		}
 
+		// Registered again (a list that became a report's tab): the new description, the same one hook.
+		$hooked = $this->has( $name );
+
 		$this->actions[ $name ] = array(
 			'handler'      => $handler,
 			'capability'   => isset( $args['capability'] ) ? (string) $args['capability'] : null,
@@ -93,7 +96,9 @@ final class Actions {
 			'input'        => $input,
 		);
 
-		add_action( 'admin_post_' . $this->hook_name( $name ), fn() => $this->handle( $name ) );
+		if ( ! $hooked ) {
+			add_action( 'admin_post_' . $this->hook_name( $name ), fn() => $this->handle( $name ) );
+		}
 	}
 
 	/**
