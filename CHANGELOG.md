@@ -2,6 +2,10 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
+## 0.6.0 (2026-12-23)
+
+- **Blocks:** `notes` can show a few at a time with pages under them: `'perPage' => 3`. The page is in the URL as `param` (default `notes`).
+
 ## 0.5.0 (2026-12-23)
 
 Found while moving VELO Insights onto the kit. A minor release: new options for reports, and fixes. A 0.4 plugin needs no changes.
