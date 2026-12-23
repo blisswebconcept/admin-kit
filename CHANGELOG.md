@@ -4,7 +4,7 @@ Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor
 
 ## 0.5.0 (2026-12-23)
 
-Found while moving VELO Insights onto the kit. A minor release: new options for reports; nothing a 0.4 plugin uses changed.
+Found while moving VELO Insights onto the kit. A minor release: new options for reports, and fixes. A 0.4 plugin needs no changes.
 
 - **ReportScreen:** a tab can be a ListScreen (`'tabs' => array( 'members' => $kit->list_screen( … ) )`), with everything the list does on its own. Its links, forms, pages and export keep the report's page, tab and `persist` params; its buttons and Export go in the report's head. Its callbacks find the params in `$view['persist']`. A user without the list's capability doesn't see the tab.
 - **ReportScreen:** a tab can have URL parameters of its own, `'params' => array( 'coupon' => 'text', 'lesson' => 'int' )` (`key`, `text` or `int`). Its callbacks get them in `$view['params']`; its links, filter form and export carry them.
@@ -18,6 +18,10 @@ Found while moving VELO Insights onto the kit. A minor release: new options for 
 - **SettingsScreen:** a page opened before the settings last changed saves nothing and says so. It posts every group, so it used to undo the newer changes.
 - **Cache:** `forget()` clears the entry even when the cache's index has lost it.
 - **SettingsScreen:** `danger` can name its `group`; without one the card stays in the last group.
+
+## 0.4.2 (2026-12-23)
+
+- **User picker:** without JavaScript, a list where no name matches an account keeps the saved people and says which names it didn't find. It used to empty the list.
 
 ## 0.4.1 (2026-12-23)
 

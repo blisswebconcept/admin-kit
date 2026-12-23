@@ -139,7 +139,13 @@ class UserPicker extends Picker {
 		}
 
 		[ $ids, $unknown ] = self::from_lines( $raw );
-		$result            = parent::sanitize( $ids, $stored, $field, $values );
+
+		// None of them is anyone: a typo must not empty the list.
+		if ( $unknown && ! $ids ) {
+			return Result::rejected( $stored, self::say( 'field_users_unknown', implode( ', ', $unknown ) ) );
+		}
+
+		$result = parent::sanitize( $ids, $stored, $field, $values );
 
 		return $unknown ? Result::partial( $result->value, self::say( 'field_users_unknown', implode( ', ', $unknown ) ) ) : $result;
 	}
