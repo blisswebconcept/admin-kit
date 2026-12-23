@@ -14,6 +14,7 @@ Found while moving VELO Insights onto the kit. A minor release: new options for 
 - **Blocks:** `notes` can have a `title`, `description` and `empty`, and each note a `title`.
 - **Blocks:** a `profile` can have `pills` and a row of buttons (`actions_html`).
 - **Line chart:** `'marker' => array( 'at' => 80, 'label' => 'Unlock point (80%)' )` draws a dashed line at a percentage of the width. The label is in the summary for screen readers.
+- **Tables:** numbers stay on one line; `bwc-table__nowrap` does the same for a cell's own HTML, such as a date.
 - **SettingsScreen:** `danger` can name its `group`; without one the card stays in the last group.
 
 ## 0.4.1 (2026-12-23)

@@ -99,6 +99,12 @@
 .bwc-table .bwc-table__number {
 	font-variant-numeric: tabular-nums;
 	text-align: end;
+	white-space: nowrap;
+}
+
+/* For a cell's own HTML: a date or a short value that shouldn't break ("23 / Nov"). */
+.bwc-table__nowrap {
+	white-space: nowrap;
 }
 
 .bwc-table .bwc-table__check {
