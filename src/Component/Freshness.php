@@ -12,7 +12,7 @@ use BlissWebConcept\AdminKit\Kit;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Freshness: "Data read 4 minutes ago · Refresh data".
+ * Freshness: "Data read 4 minutes ago. Refresh data".
  *
  * @phpstan-type FreshnessProps array{ built: int|null, refresh_html?: string }
  */

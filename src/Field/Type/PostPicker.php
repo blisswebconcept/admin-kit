@@ -228,7 +228,7 @@ class PostPicker extends Picker {
 		return array(
 			'value'  => (int) $post->ID,
 			'label'  => $this->title( $post ),
-			'detail' => trim( ( $type ? (string) $type->labels->singular_name : '' ) . ( $link ? ' · ' . wp_make_link_relative( $link ) : '' ), ' ·' ),
+			'detail' => implode( ': ', array_filter( array( $type ? (string) $type->labels->singular_name : '', $link ? wp_make_link_relative( $link ) : '' ) ) ),
 			'depth'  => $depth,
 		);
 	}

@@ -355,7 +355,7 @@ final class ReportScreen extends BaseScreen {
 	}
 
 	/**
-	 * "Data read 4 minutes ago · Refresh data", for the Cache entries the screen names.
+	 * "Data read 4 minutes ago. Refresh data", for the Cache entries the screen names.
 	 */
 	private function freshness(): string {
 		$names = array_values( array_filter( array_map( 'strval', (array) ( $this->config['data'] ?? array() ) ) ) );

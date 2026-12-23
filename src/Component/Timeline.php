@@ -59,7 +59,7 @@ final class Timeline {
 							'size' => 14,
 						)
 					);
-					$meta  = implode( ' · ', array_filter( array( (string) ( $event['time'] ?? '' ), (string) ( $event['meta'] ?? '' ) ) ) );
+					$meta  = implode( ', ', array_filter( array( (string) ( $event['time'] ?? '' ), (string) ( $event['meta'] ?? '' ) ) ) );
 					$html .= '<li class="' . esc_attr( Html::classes( 'bwc-timeline__event', array( $kind ) ) ) . '">'
 						. '<span class="bwc-timeline__icon" aria-hidden="true">' . $icon . '</span>'
 						. '<span class="bwc-timeline__text">' . esc_html( (string) ( $event['text'] ?? '' ) )

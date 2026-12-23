@@ -657,7 +657,7 @@ bwc_test(
 			)
 		);
 		bwc_same( true, str_starts_with( $timeline, '<section class="bwc-timeline" aria-labelledby="bwc-test-timeline-1"><h3 class="bwc-timeline__title" id="bwc-test-timeline-1">Timeline</h3><ol class="bwc-timeline__list"><li class="bwc-timeline__day"><h4 class="bwc-timeline__day-label">Today</h4><ol class="bwc-timeline__events"><li class="bwc-timeline__event bwc-timeline__event--video"><span class="bwc-timeline__icon" aria-hidden="true"><svg' ), 'days are list items with headings' );
-		bwc_same( true, str_ends_with( $timeline, '<span class="bwc-timeline__text">Watched lesson 3<span class="bwc-timeline__meta">14:02 · 6 min</span></span></li></ol></li></ol><p class="bwc-timeline__foot">Site time.</p></section>' ), 'event text and meta' );
+		bwc_same( true, str_ends_with( $timeline, '<span class="bwc-timeline__text">Watched lesson 3<span class="bwc-timeline__meta">14:02, 6 min</span></span></li></ol></li></ol><p class="bwc-timeline__foot">Site time.</p></section>' ), 'event text and meta' );
 		bwc_same(
 			true,
 			str_contains(

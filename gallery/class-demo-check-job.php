@@ -64,7 +64,7 @@ final class Demo_Check_Job extends Job {
 	}
 
 	/**
-	 * "23 of 40 checked · 2 broken so far".
+	 * "23 of 40 checked, 2 broken so far".
 	 *
 	 * @param array<string, mixed> $state State.
 	 */
@@ -73,7 +73,7 @@ final class Demo_Check_Job extends Job {
 
 		return self::is_running( $state )
 			/* translators: 1: links checked, 2: links in all, 3: broken links. */
-			? sprintf( __( '%1$d of %2$d checked · %3$d broken so far', 'bwc-gallery' ), (int) $state['done'], (int) $state['total'], $broken )
+			? sprintf( __( '%1$d of %2$d checked, %3$d broken so far', 'bwc-gallery' ), (int) $state['done'], (int) $state['total'], $broken )
 			/* translators: 1: links checked, 2: broken links. */
 			: sprintf( __( '%1$d checked, %2$d broken.', 'bwc-gallery' ), (int) $state['done'], $broken );
 	}

@@ -493,7 +493,7 @@ bwc_test(
 
 		$_GET = array();
 		$html = $screen->render();
-		bwc_same( true, str_contains( $html, '<h3 class="bwc-runs__heading">Today · ' ), 'today\'s heading' );
+		bwc_same( true, str_contains( $html, '<h3 class="bwc-runs__heading">Today, ' ), 'today\'s heading' );
 		bwc_same( true, (bool) preg_match( '/<a class="bwc-run is-current" href="[^"]*run=r2[^"]*" aria-current="page"/', $html ), 'the newest run is chosen' );
 		bwc_same( true, str_contains( $html, '1 problem' ) && str_contains( $html, 'One network was slow.' ), 'problem line and notes' );
 		bwc_same( true, str_contains( $html, 'data-bwc-filter="offers"' ) && str_contains( $html, 'data-bwc-filter="notes"' ) && ! str_contains( $html, 'data-bwc-filter="brands"' ), 'chips only for kinds this run has' );

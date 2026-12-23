@@ -204,7 +204,7 @@ final class LogScreen extends BaseScreen {
 			if ( ! isset( $sections[ $run_day ] ) ) {
 				$stamp = (int) strtotime( $run_day . ' 12:00:00' );
 				$date  = $stamp > 0 ? wp_date( 'M j', $stamp ) : $run_day;
-				$name  = $run_day === $today ? $strings->get( 'today' ) . ' · ' . $date : ( $run_day === $yday ? $strings->get( 'yesterday' ) . ' · ' . $date : ( $stamp > 0 ? wp_date( 'l · M j', $stamp ) : $run_day ) );
+				$name  = $run_day === $today ? $strings->get( 'today' ) . ', ' . $date : ( $run_day === $yday ? $strings->get( 'yesterday' ) . ', ' . $date : ( $stamp > 0 ? wp_date( 'l, M j', $stamp ) : $run_day ) );
 
 				$sections[ $run_day ] = array(
 					'heading' => (string) $name,

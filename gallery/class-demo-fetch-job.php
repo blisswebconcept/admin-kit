@@ -45,13 +45,13 @@ final class Demo_Fetch_Job extends Job {
 	}
 
 	/**
-	 * "Reading page-c · 74 offers so far".
+	 * "Reading page-c, 74 offers so far".
 	 *
 	 * @param array<string, mixed> $state State.
 	 */
 	public static function progress( array $state ): string {
 		/* translators: 1: feed page, 2: offers read. */
-		return sprintf( __( 'Read %1$s · %2$d offers so far', 'bwc-gallery' ), (string) ( $state['counts']['last'] ?? '…' ), (int) ( $state['counts']['offers'] ?? 0 ) );
+		return sprintf( __( 'Read %1$s, %2$d offers so far', 'bwc-gallery' ), (string) ( $state['counts']['last'] ?? '…' ), (int) ( $state['counts']['offers'] ?? 0 ) );
 	}
 
 	/**

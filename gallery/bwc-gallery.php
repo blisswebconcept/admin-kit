@@ -877,7 +877,7 @@ function section_status(): string {
 						'label' => __( 'programs', 'bwc-gallery' ),
 					),
 				),
-				'text'         => __( 'Last fetch today at 5:02 am · OK', 'bwc-gallery' ),
+				'text'         => __( 'Last fetch today at 5:02 am: OK', 'bwc-gallery' ),
 				'details'      => __( '1 new offer, 0 changed, 3 ended.', 'bwc-gallery' ),
 				'actions_html' => Button::markup(
 					array(
@@ -902,7 +902,7 @@ function section_status(): string {
 						'label' => __( 'offers to review', 'bwc-gallery' ),
 					),
 				),
-				'text'  => __( 'Last fetch yesterday · The key was refused', 'bwc-gallery' ),
+				'text'  => __( 'Last fetch yesterday: the key was refused', 'bwc-gallery' ),
 			)
 		),
 		StatusCard::markup(
@@ -2034,12 +2034,12 @@ function section_data(): string {
 					'label'    => __( 'Runs', 'bwc-gallery' ),
 					'sections' => array(
 						array(
-							'heading' => __( 'Today · Nov 1', 'bwc-gallery' ),
+							'heading' => __( 'Today, Nov 1', 'bwc-gallery' ),
 							'items'   => array(
 								array(
 									'title'   => __( 'Daily run', 'bwc-gallery' ),
 									'time'    => '11:12 am',
-									'line'    => __( '29 added · 4 re-checked', 'bwc-gallery' ),
+									'line'    => __( '29 added, 4 re-checked', 'bwc-gallery' ),
 									'problem' => __( '1 problem', 'bwc-gallery' ),
 									'url'     => demo_url( array( 'run' => 1 ) ),
 									'current' => true,
@@ -2053,7 +2053,7 @@ function section_data(): string {
 							),
 						),
 						array(
-							'heading' => __( 'Yesterday · Oct 31', 'bwc-gallery' ),
+							'heading' => __( 'Yesterday, Oct 31', 'bwc-gallery' ),
 							'items'   => array(
 								array(
 									'title' => __( 'Daily run', 'bwc-gallery' ),

@@ -162,7 +162,7 @@
 	font-size: var(--bwc-font-size-sm);
 }
 
-/* "Data read 4 minutes ago · Refresh data". */
+/* "Data read 4 minutes ago. Refresh data". */
 .bwc-freshness {
 	display: flex;
 	flex-wrap: wrap;

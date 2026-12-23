@@ -157,7 +157,7 @@ bwc_test(
 				),
 			)
 		);
-		bwc_same( true, str_contains( $html, '<meter class="bwc-bar__meter" min="0" max="100" value="25" aria-label="Finished">' ) && str_contains( $html, '5 · 25%' ), 'funnel: a meter and a share per step' );
+		bwc_same( true, str_contains( $html, '<meter class="bwc-bar__meter" min="0" max="100" value="25" aria-label="Finished">' ) && str_contains( $html, '5 (25%)' ), 'funnel: a meter and a share per step' );
 		bwc_same( true, str_contains( $html, '<span class="bwc-funnel__count"><span aria-hidden="true">—</span><span class="bwc-visually-hidden">Not known</span></span>' ) && ! str_contains( $html, 'bwc-chart__data' ), 'unknown shows a dash; no table needed' );
 
 		bwc_same(

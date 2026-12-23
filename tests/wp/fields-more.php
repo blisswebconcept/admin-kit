@@ -182,7 +182,7 @@ function bwc_test_pickers( Kit $kit, int $top, int $child, int $post, int $user,
 		$by    = array_column( $found['items'], null, 'value' );
 		bwc_same( true, isset( $by[ $top ], $by[ $child ] ) && ! isset( $by[ $post ] ), 'pages only, as the field asks' );
 		bwc_same( 0, $by[ $child ]['depth'], 'search results are flat' );
-		bwc_same( true, str_starts_with( $by[ $child ]['detail'], 'Page · /' ), 'type and address' );
+		bwc_same( true, str_starts_with( $by[ $child ]['detail'], 'Page: /' ), 'type and address' );
 
 		// Browsing: every page in parent order, a page of results at a time.
 		$browsed = array();

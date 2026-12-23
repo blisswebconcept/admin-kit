@@ -478,7 +478,7 @@ bwc_test(
 	static function (): void {
 		bwc_component_kit();
 		bwc_same(
-			'<section class="bwc-status-card is-current" aria-labelledby="bwc-test-status-card-1"><div class="bwc-status-card__head"><h3 class="bwc-status-card__title" id="bwc-test-status-card-1">impact.com</h3><span class="bwc-pill bwc-pill--success"><span class="bwc-pill__dot" aria-hidden="true"></span>Connected</span></div><dl class="bwc-status-card__stats"><div class="bwc-status-card__stat"><dt class="bwc-status-card__label">offers to review</dt><dd class="bwc-status-card__number">365</dd></div></dl><details class="bwc-status-card__details"><summary class="bwc-status-card__text">Last fetch today · OK</summary><p>1 new, 0 changed.</p></details><div class="bwc-status-card__actions"><a href="#">Fetch now</a></div></section>',
+			'<section class="bwc-status-card is-current" aria-labelledby="bwc-test-status-card-1"><div class="bwc-status-card__head"><h3 class="bwc-status-card__title" id="bwc-test-status-card-1">impact.com</h3><span class="bwc-pill bwc-pill--success"><span class="bwc-pill__dot" aria-hidden="true"></span>Connected</span></div><dl class="bwc-status-card__stats"><div class="bwc-status-card__stat"><dt class="bwc-status-card__label">offers to review</dt><dd class="bwc-status-card__number">365</dd></div></dl><details class="bwc-status-card__details"><summary class="bwc-status-card__text">Last fetch today: OK</summary><p>1 new, 0 changed.</p></details><div class="bwc-status-card__actions"><a href="#">Fetch now</a></div></section>',
 			StatusCard::markup(
 				array(
 					'title'        => 'impact.com',
@@ -492,7 +492,7 @@ bwc_test(
 							'label' => 'offers to review',
 						),
 					),
-					'text'         => 'Last fetch today · OK',
+					'text'         => 'Last fetch today: OK',
 					'details'      => '1 new, 0 changed.',
 					'actions_html' => '<a href="#">Fetch now</a>',
 					'picked'       => true,

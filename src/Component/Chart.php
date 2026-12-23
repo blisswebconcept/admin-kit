@@ -319,7 +319,7 @@ final class Chart {
 			);
 			$html .= '<li class="bwc-funnel__step"><span class="bwc-funnel__label">' . esc_html( (string) ( $step['label'] ?? '' ) ) . '</span>'
 				. $bar
-				. '<span class="bwc-funnel__count">' . ( $unknown ? '<span aria-hidden="true">—</span><span class="bwc-visually-hidden">' . esc_html( Kit::instance()->strings()->get( 'not_known' ) ) . '</span>' : esc_html( number_format_i18n( $value ) . ' · ' . $share . '%' ) ) . '</span></li>';
+				. '<span class="bwc-funnel__count">' . ( $unknown ? '<span aria-hidden="true">—</span><span class="bwc-visually-hidden">' . esc_html( Kit::instance()->strings()->get( 'not_known' ) ) . '</span>' : esc_html( number_format_i18n( $value ) . ' (' . $share . '%)' ) ) . '</span></li>';
 		}
 		$html .= '</ol>';
 

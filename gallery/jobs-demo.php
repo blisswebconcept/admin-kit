@@ -248,7 +248,7 @@ function log_demo_runs(): array {
 			'title'   => __( 'Daily run', 'bwc-gallery' ),
 			'started' => $start,
 			/* translators: 1: offers added, 2: offers re-checked. */
-			'line'    => sprintf( __( '%1$d added · %2$d re-checked', 'bwc-gallery' ), 9 + $back * 3, 30 - $back ),
+			'line'    => sprintf( __( '%1$d added, %2$d re-checked', 'bwc-gallery' ), 9 + $back * 3, 30 - $back ),
 			'problem' => 1 === $back ? __( '1 problem', 'bwc-gallery' ) : null,
 		);
 		if ( 2 === $back ) {
@@ -257,7 +257,7 @@ function log_demo_runs(): array {
 				'day'     => $day,
 				'title'   => __( 'Link check', 'bwc-gallery' ),
 				'started' => $start - 4 * HOUR_IN_SECONDS,
-				'line'    => __( '71 checked · 2 broken', 'bwc-gallery' ),
+				'line'    => __( '71 checked, 2 broken', 'bwc-gallery' ),
 			);
 		}
 	}
