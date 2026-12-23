@@ -2,6 +2,10 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
+## 0.4.2 (2026-12-23)
+
+- **User picker:** without JavaScript, a list where no name matches an account keeps the saved people and says which names it didn't find. It used to empty the list.
+
 ## 0.4.1 (2026-12-23)
 
 Found by moving VELO Core's settings onto the kit. A patch release: fixes only.

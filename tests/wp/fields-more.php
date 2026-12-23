@@ -259,6 +259,10 @@ function bwc_test_pickers( Kit $kit, int $top, int $child, int $post, int $user,
 		$result = $utype->sanitize( "bwc_test_person\nnobody-here", array(), $users, array() );
 		bwc_same( array( (int) $user ), $result->value, 'the no-script list: usernames to ids' );
 		bwc_same( true, str_contains( $result->message, 'nobody-here' ), 'unknown ones named' );
+
+		$result = $utype->sanitize( "nobody-here\nnor-here", array( 7 ), $users, array() );
+		bwc_same( array( 7 ), $result->value, 'no one matches: the saved people stay' );
+		bwc_same( false, $result->saved(), 'and it says so' );
 		bwc_same(
 			true,
 			str_contains(
