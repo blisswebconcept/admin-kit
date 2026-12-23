@@ -206,7 +206,8 @@ final class Blocks {
 
 	/**
 	 * Notes: a stack of notices, in a panel when the block has a title. With
-	 * `perPage`, a few at a time; the page is read from `param` in the URL.
+	 * `perPage`, a few at a time; the page is read from `param` in the URL, so
+	 * each paged block on a screen needs its own.
 	 *
 	 * @param array<string, mixed>                          $block Block: items (tone, title, text, link), description, empty (said in the panel when there are none), perPage, param (default "notes").
 	 * @param string                                        $title Title.

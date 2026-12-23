@@ -4,7 +4,7 @@ Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor
 
 ## 0.6.0 (2026-12-23)
 
-- **Blocks:** `notes` can show a few at a time with pages under them: `'perPage' => 3`. The page is in the URL as `param` (default `notes`).
+- **Blocks:** `notes` can show a few at a time with pages under them: `'perPage' => 3`. The page is in the URL as `param` (default `notes`); give each paged block on a screen its own.
 
 ## 0.5.0 (2026-12-23)
 
