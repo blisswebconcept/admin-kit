@@ -2,7 +2,7 @@
 
 Admin Kit follows [semantic versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may change the PHP API; each one says what changed here.
 
-## Unreleased
+## 0.6.1 (2026-12-30)
 
 - **List drawer:** a box somebody unticks stays unticked when the save is refused. It came back ticked, so saving again after fixing the message turned the setting on. The same for checkbox lists, pickers, ordered lists and repeaters that were emptied.
 
