@@ -549,6 +549,117 @@ bwc_test(
 );
 
 bwc_test(
+	'list drawer: a box somebody unticked stays unticked when the save is refused',
+	static function (): void {
+		$kit = bwc_test_kit();
+		wp_set_current_user( 1 );
+		$box     = static fn( string $id, array $more = array() ): array => $more + array(
+			'id'      => $id,
+			'label'   => $id,
+			'type'    => 'checkbox',
+			'default' => true,
+		);
+		$list    = static fn( string $id, string $store ): array => array(
+			'id'       => $id,
+			'label'    => $id,
+			'type'     => 'checkboxes',
+			'store'    => $store,
+			'elements' => array(
+				array(
+					'value' => 'a',
+					'label' => 'A',
+				),
+				array(
+					'value' => 'b',
+					'label' => 'B',
+				),
+			),
+		);
+		$refuses = true;
+		$saved   = array();
+		$screen  = bwc_test_list_screen(
+			array(
+				'drawer' => array(
+					'fields' => array(
+						array(
+							'id'      => 'name',
+							'label'   => 'Name',
+							'type'    => 'text',
+							'isValid' => array( 'required' => true ),
+						),
+						$box( 'on' ),
+						$box( 'off' ),
+						$box( 'must', array( 'isValid' => array( 'required' => true ) ) ),
+						$list( 'ticked', 'checked' ),
+						$list( 'left_out', 'unchecked' ),
+					),
+					'load'   => static fn( $id ): array => array(
+						'name'     => 'Row ' . $id,
+						'on'       => true,
+						'off'      => true,
+						'must'     => true,
+						'ticked'   => array( 'a' ),
+						'left_out' => array(),
+					),
+					'save'   => static function ( array $clean ) use ( &$refuses, &$saved ): int|WP_Error {
+						$saved = $clean;
+						return $refuses ? new WP_Error( 'db', 'The database said no.' ) : 7;
+					},
+				),
+			)
+		);
+		$ticks   = static function ( string $html ): array {
+			preg_match_all( '/<input[^>]*type="checkbox"[^>]*>/', $html, $found );
+			$on = array();
+			foreach ( $found[0] as $one ) {
+				if ( str_contains( $one, ' checked' ) && preg_match( '/name="bwc_test_bwc_drawer\[record\]([^"]*)"/', $one, $name ) ) {
+					preg_match( '/value="([^"]*)"/', $one, $value );
+					$on[] = $name[1] . '=' . $value[1];
+				}
+			}
+			return $on;
+		};
+		$post    = array(
+			'_wpnonce'            => wp_create_nonce( 'bwc_test_bwc_drawer_list' ),
+			'_wp_http_referer'    => '/wp-admin/admin.php?page=bwc-test-list&edit=5',
+			'_bwc_id'             => '5',
+			'bwc_test_bwc_drawer' => array(
+				'_shown' => array( 'record' => array_fill_keys( array( 'on', 'off', 'must', 'ticked', 'left_out' ), '1' ) ),
+				// Unticked: "off", every box of "ticked", and "a" of "left_out".
+				'record' => array(
+					'name'     => 'Row 5',
+					'on'       => '1',
+					'must'     => '1',
+					'left_out' => array( 'b' ),
+				),
+			),
+		);
+		$_GET    = array( 'edit' => '5' );
+		$as_left = array( '[on]=1', '[must]=1', '[left_out][]=b' );
+
+		$kit->actions()->dispatch( 'drawer_list', $post );
+		bwc_same( $as_left, $ticks( $screen->render() ), 'refused by the plugin: every box as they left it' );
+
+		$wrong = $post;
+		$wrong['bwc_test_bwc_drawer']['record']['name'] = '';
+		unset( $wrong['bwc_test_bwc_drawer']['record']['must'] );
+		$kit->actions()->dispatch( 'drawer_list', $wrong );
+		bwc_same( array( '[on]=1', '[left_out][]=b' ), $ticks( $screen->render() ), 'refused by the kit\'s own check: the same, also a box that has to be ticked' );
+
+		$_GET            = array( 'new' => '1' );
+		$post['_bwc_id'] = '';
+		$kit->actions()->dispatch( 'drawer_list', $post );
+		bwc_same( $as_left, $ticks( $screen->render() ), 'a new record: not ticked again by the default' );
+
+		$refuses = false;
+		$kit->actions()->dispatch( 'drawer_list', $post );
+		bwc_same( array( true, false, array(), array( 'a' ) ), array( $saved['on'], $saved['off'], $saved['ticked'], $saved['left_out'] ), 'and saved as they left it' );
+		$kit->notices()->take();
+		$_GET = array();
+	}
+);
+
+bwc_test(
 	'list actions: bulk with a confirm for one action, the export, the drawer\'s save, draft and delete',
 	static function (): void {
 		$kit = bwc_test_kit();

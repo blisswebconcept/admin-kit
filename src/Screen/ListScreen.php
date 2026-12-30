@@ -577,9 +577,15 @@ final class ListScreen extends BaseScreen {
 		$values = array_merge( Form::defaults( $fields ), (array) $record );
 		$result = Form::sanitize( $fields, 'record', $posted, $values );
 
+		// What the drawer shows again when it isn't saved: what was typed. An unticked
+		// box posts only its marker, so a field with one shows the value it was read as,
+		// or nothing when that was refused.
+		$markers = (array) ( $posted['_shown']['record'] ?? array() );
+		$typed   = array_intersect_key( $result['values'], $markers ) + (array) ( $posted['record'] ?? array() ) + array_fill_keys( array_keys( $markers ), array() );
+
 		if ( $result['errors'] ) {
 			// The drawer reopens and says it; no page notice hidden behind it.
-			$this->keep_draft( $id, (array) ( $posted['record'] ?? array() ), $result['errors'], $strings->count( 'record_not_saved', count( $result['errors'] ) ) );
+			$this->keep_draft( $id, $typed, $result['errors'], $strings->count( 'record_not_saved', count( $result['errors'] ) ) );
 
 			return array( 'keep_open' => true );
 		}
@@ -593,9 +599,9 @@ final class ListScreen extends BaseScreen {
 			$field = is_array( $data ) && isset( $data['field'] ) ? (string) $data['field'] : '';
 
 			if ( '' !== $field && in_array( $field, array_map( static fn( array $one ): string => (string) $one['id'], $fields ), true ) ) {
-				$this->keep_draft( $id, (array) ( $posted['record'] ?? array() ), array( $field => $saved->get_error_message() ), $strings->count( 'record_not_saved', 1 ) );
+				$this->keep_draft( $id, $typed, array( $field => $saved->get_error_message() ), $strings->count( 'record_not_saved', 1 ) );
 			} else {
-				$this->keep_draft( $id, (array) ( $posted['record'] ?? array() ), array(), $saved->get_error_message() );
+				$this->keep_draft( $id, $typed, array(), $saved->get_error_message() );
 			}
 
 			return array( 'keep_open' => true );
